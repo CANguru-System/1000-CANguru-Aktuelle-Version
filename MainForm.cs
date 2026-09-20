@@ -195,14 +195,23 @@ namespace DxfSegmenter
                 Debug.WriteLine(
                     $"Gerade Gleise erkannt: {straightTracks.Count}");
 
+                // Alle erkannten StraightTracks an TrackView übergeben (Anzeige)
+                _trackView.ShowStraightTracks(straightTracks);
+
+                // Jedes erkannte Gleis sofort hervorheben an der Stelle, wo es erkannt / geloggt wird:
                 foreach (var track in straightTracks)
                 {
                     Debug.WriteLine(
                         $"Gleis {track.Id}: " +
                         $"Länge={track.Length:F1}, " +
                         $"Breite={track.TrackWidth:F1}");
-                }
 
+                    // Direkt farbig markieren
+                    _trackView.HighlightStraightTrack(track);
+
+                    // Optional: kurze Bestätigungsausgabe
+                    Debug.WriteLine($"Highlighted track id={track.Id}");
+                }
                 // Erkannte Gleise an den Viewer übergeben.
                 // Konvertiere erkannte StraightTrack-Objekte in Linien (je zwei Punkte)
                 var straightLines = straightTracks
@@ -211,6 +220,9 @@ namespace DxfSegmenter
 
                 // im TrackView als Linien anzeigen
                 _trackView.ShowLines(straightLines);
+                // sichtbar machen und Farbe setzen, damit erkannte Gleise hervorgehoben werden
+                _trackView.ShowLegacyLines = true;
+                _trackView.LegacyLineColor = Color.Red;
                 _trackView.Invalidate();
             }
 
