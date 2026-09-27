@@ -2,66 +2,81 @@ using Clipper2Lib;
 
 namespace DxfSegmenter.Core.Segmentierung
 {
-    // ---------------------------------------------------------
-    // EIN ZUSCHNITTTEIL DER TRASSE
-    //
-    // Form liegt in Anlagenkoordinaten. Die Lage auf einer Kachel
-    // ergibt sich aus: q = Drehung(Winkel) * (p - Schwerpunkt) + Position
-    // ---------------------------------------------------------
+    /// <summary>Kind of a cut part.</summary>
     public enum SegmentArt
     {
+        /// <summary>A piece of roadbed.</summary>
         Trasse,
 
-        // Schwalbenschwanz-Doppelverbinder zwischen zwei Trassenteilen.
+        /// <summary>A double-dovetail connector joining two roadbed pieces.</summary>
         Verbinder
     }
 
+    /// <summary>
+    /// One part to be laser cut: a roadbed piece or a connector.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="Form"/> is stored in layout (world) coordinates. The
+    /// placement on a tile is given by
+    /// q = Rotate(<see cref="Winkel"/>) * (p - <see cref="Schwerpunkt"/>) + <see cref="Position"/>,
+    /// i.e. <see cref="Position"/> is where the centroid ends up on the tile.
+    /// </remarks>
     public sealed class Segment
     {
+        /// <summary>Running number; engraved on roadbed pieces and shown in the views.</summary>
         public int Nummer { get; set; }
 
         public SegmentArt Art { get; init; } = SegmentArt.Trasse;
 
         public bool IstVerbinder => Art == SegmentArt.Verbinder;
 
+        /// <summary>Id of the roadbed area this part was cut from.</summary>
         public int FlaecheId { get; init; }
 
-        // Außenkontur + ggf. Löcher, Anlagenkoordinaten.
+        /// <summary>Outer contour plus optional holes, in layout coordinates.</summary>
         public PathsD Form { get; init; } = new();
 
+        /// <summary>Area centroid of <see cref="Form"/>; pivot for rotation on the tile.</summary>
         public PointD Schwerpunkt { get; init; }
 
+        /// <summary>Area in mm².</summary>
         public double Flaeche { get; init; }
 
-        // Winkel, bei dem das Teil sicher in den Nutzbereich passt.
+        /// <summary>Rotation (degrees) at which the part fits the usable tile area in its natural orientation.</summary>
         public double PassWinkel { get; init; }
 
-        // Das Teil passt in keiner Drehung auf eine Kachel.
+        /// <summary>True if the part fits a tile in no orientation (it will not be placed).</summary>
         public bool ZuGross { get; init; }
 
         public double HoeheMin { get; init; } = double.NaN;
 
         public double HoeheMax { get; init; } = double.NaN;
 
-        // Punkt mit größtem Randabstand für die Nummer (Anlagenkoordinaten).
+        // Cached label position (point with the largest distance to the boundary).
         private PointD? _beschriftung;
 
+        /// <summary>Position of the number label in layout coordinates (computed once).</summary>
         public PointD Beschriftung => _beschriftung ??= Geo.LabelPoint(Form, out _);
 
         // ---------------------------------------------------------
-        // PLATZIERUNG AUF EINER KACHEL
+        // PLACEMENT ON A TILE
         // ---------------------------------------------------------
+
+        /// <summary>Index of the tile the part is placed on; -1 = not placed.</summary>
         public int Kachel { get; set; } = -1;
 
+        /// <summary>Rotation on the tile in degrees (counter-clockwise).</summary>
         public double Winkel { get; set; }
 
+        /// <summary>Position of the centroid on the tile (tile origin = lower-left corner).</summary>
         public PointD Position { get; set; }
 
         public bool IstPlatziert => Kachel >= 0;
 
-        // Kopie mit geänderter Form (z. B. nach dem Einfräsen der
-        // Verbinder-Aussparungen); Schwerpunkt und Fläche werden neu
-        // berechnet.
+        /// <summary>
+        /// Copy with a modified shape (e.g. after cutting the connector
+        /// pockets); centroid and area are recomputed, the placement is reset.
+        /// </summary>
         public Segment MitForm(PathsD form) =>
             new Segment
             {
@@ -77,9 +92,11 @@ namespace DxfSegmenter.Core.Segmentierung
                 HoeheMax = HoeheMax
             };
 
+        /// <summary>The shape transformed into tile coordinates.</summary>
         public PathsD FormAufKachel() =>
             Geo.Transform(Form, Schwerpunkt, Winkel, Position);
 
+        /// <summary>Transforms a layout point into tile coordinates.</summary>
         public PointD AufKachel(PointD p) =>
             Geo.Transform(p, Schwerpunkt, Winkel, Position);
     }

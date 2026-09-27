@@ -10,18 +10,20 @@ using IxMilia.Dxf.Entities;
 
 namespace DxfSegmenter.Core.Export
 {
-    // ---------------------------------------------------------
-    // DXF-AUSGABE
-    //
-    // Kacheldateien (je Kachel eine Datei, Ursprung = linke
-    // untere Kachelecke):
-    //   SCHNITT  - Konturen zum Schneiden
-    //   GRAVUR   - Segmentnummern zum Gravieren
-    //   KACHEL   - Kachelrahmen (optional, nicht schneiden!)
-    //
-    // Montageplan: alle Segmente an ihrer Einbaulage mit Nummern
-    // und dem ursprünglichen Gleisplan.
-    // ---------------------------------------------------------
+    /// <summary>
+    /// DXF output for the laser cutter and for assembly.
+    /// </summary>
+    /// <remarks>
+    /// Tile files (one file per tile, origin = lower-left tile corner):
+    /// <list type="bullet">
+    /// <item>SCHNITT – contours to cut</item>
+    /// <item>GRAVUR – segment numbers to engrave</item>
+    /// <item>KACHEL – tile frame (optional, must not be cut!)</item>
+    /// </list>
+    /// Assembly plan: all segments at their installed position with numbers,
+    /// connectors on layer VERBINDER, and the original track plan on layer
+    /// GLEISPLAN.
+    /// </remarks>
     public static class DxfExport
     {
         private const string LayerSchnitt = "SCHNITT";
@@ -30,6 +32,11 @@ namespace DxfSegmenter.Core.Export
         private const string LayerGleis = "GLEISPLAN";
         private const string LayerVerbinder = "VERBINDER";
 
+        /// <summary>
+        /// Writes one DXF per used tile, named "&lt;base&gt;_KachelNN.dxf" next to
+        /// <paramref name="basisPfad"/>, and returns the file names. Unplaced
+        /// segments are skipped; connectors are cut but not numbered.
+        /// </summary>
         public static List<string> ExportiereKacheln(
             IReadOnlyList<Segment> segmente,
             SegmenterSettings settings,
@@ -76,6 +83,7 @@ namespace DxfSegmenter.Core.Export
             return dateien;
         }
 
+        /// <summary>Writes the assembly plan: all parts in layout coordinates over the original track plan.</summary>
         public static void ExportiereMontageplan(
             TrackModel model,
             IReadOnlyList<Segment> segmente,
@@ -118,8 +126,9 @@ namespace DxfSegmenter.Core.Export
         }
 
         // ---------------------------------------------------------
-        // HILFEN
+        // HELPERS
         // ---------------------------------------------------------
+        // New DXF (AutoCAD 2000 format, units mm) with all layers predefined.
         private static DxfFile NeueDatei()
         {
             var file = new DxfFile();
@@ -135,6 +144,7 @@ namespace DxfSegmenter.Core.Export
             return file;
         }
 
+        // Writes each path as an LWPOLYLINE on the given layer.
         private static void SchreibeKonturen(DxfFile file, IEnumerable<PathD> pfade, string layer, bool geschlossen)
         {
             foreach (var pfad in pfade)
@@ -153,12 +163,15 @@ namespace DxfSegmenter.Core.Export
             }
         }
 
+        // Writes the segment number as stroke-font polylines on layer GRAVUR,
+        // placed at the point with the most free space inside the part.
         private static void SchreibeNummer(DxfFile file, PathsD form, int nummer, double maxHoehe)
         {
             string text = nummer.ToString();
             PointD ort = Geo.LabelPoint(form, out double freiraum);
 
-            // Schrift so wählen, dass die Textbox im freien Kreis bleibt.
+            // Choose the text height so that the text box stays inside the
+            // largest free circle of the part.
             double halbeBreite = Strichschrift.TextBreite(text, 1.0) / 2.0;
             double halbeDiagonale = Math.Sqrt(halbeBreite * halbeBreite + 0.25);
             double hoehe = Math.Min(maxHoehe, freiraum * 0.9 / halbeDiagonale);

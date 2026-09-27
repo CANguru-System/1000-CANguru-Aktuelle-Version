@@ -4,19 +4,25 @@ using Clipper2Lib;
 
 namespace DxfSegmenter.Core.Trassen
 {
-    // ---------------------------------------------------------
-    // RÄUMLICHES RASTER FÜR STRECKEN
-    //
-    // Beschleunigt Strahl- und Umgebungsabfragen gegen viele
-    // kurze Linienstücke.
-    // ---------------------------------------------------------
+    /// <summary>
+    /// Uniform spatial grid over line segments.
+    /// </summary>
+    /// <remarks>
+    /// Speeds up ray casts and neighbourhood queries against the thousands of
+    /// short line pieces a WinTrack export consists of. Not thread-safe: the
+    /// de-duplication stamp is shared state.
+    /// </remarks>
     internal sealed class SegmentGrid
     {
         private readonly double _cell;
         private readonly Dictionary<(int, int), List<int>> _cells = new();
+
+        // Per-segment stamp so that a segment spanning several cells is
+        // reported only once per query.
         private readonly int[] _stamps;
         private int _stamp;
 
+        /// <summary>The indexed segments; Owner is a caller-defined id (e.g. the chain id).</summary>
         public List<(PointD A, PointD B, int Owner)> Segments { get; }
 
         public SegmentGrid(List<(PointD A, PointD B, int Owner)> segments, double cellSize = 25.0)
@@ -25,6 +31,7 @@ namespace DxfSegmenter.Core.Trassen
             Segments = segments;
             _stamps = new int[segments.Count];
 
+            // Register every segment in all cells its bounding box touches.
             for (int i = 0; i < segments.Count; i++)
             {
                 var (a, b, _) = segments[i];
@@ -55,6 +62,7 @@ namespace DxfSegmenter.Core.Trassen
                     action((x, y));
         }
 
+        /// <summary>Indices of all segments whose cells intersect the given box (candidates, not exact hits).</summary>
         public List<int> Query(double minX, double minY, double maxX, double maxY)
         {
             var result = new List<int>();
@@ -78,7 +86,7 @@ namespace DxfSegmenter.Core.Trassen
             return result;
         }
 
-        // Alle Treffer des Strahls origin + t * dir mit 0 < t <= maxDist.
+        /// <summary>All hits of the ray origin + t * dir with 0 &lt; t &lt;= maxDist (unsorted).</summary>
         public List<(double T, int Index)> RayHits(PointD origin, PointD dir, double maxDist)
         {
             PointD end = origin.Add(dir.Mul(maxDist));

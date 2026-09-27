@@ -14,12 +14,14 @@ using DxfSegmenter.Core.Trassen;
 
 namespace DxfSegmenter
 {
-    // ---------------------------------------------------------
-    // HAUPTFENSTER
-    //
-    // Ablauf: DXF öffnen → Trassen werden erkannt → Segmentieren
-    // und anordnen (F5) → Kacheln prüfen/anpassen → exportieren.
-    // ---------------------------------------------------------
+    /// <summary>
+    /// Main window: menus, the two views and the status bar.
+    /// </summary>
+    /// <remarks>
+    /// Workflow: open DXF → roadbeds are detected immediately → segment and
+    /// arrange (F5, runs in the background) → check/adjust the tiles →
+    /// export. User-facing texts are German.
+    /// </remarks>
     public partial class MainForm : Form
     {
         private SegmenterSettings _settings = SegmenterSettings.Load();
@@ -44,7 +46,7 @@ namespace DxfSegmenter
             trackView1.Settings = _settings;
             kachelView1.Settings = _settings;
 
-            // Auswahl zwischen beiden Ansichten abgleichen.
+            // Keep the selection in sync between both views.
             trackView1.SegmentGewaehlt += (_, seg) => kachelView1.Waehle(seg);
             kachelView1.SegmentGewaehlt += (_, seg) => trackView1.Waehle(seg);
             kachelView1.AnordnungGeaendert += (_, _) => AktualisiereStatus();
@@ -53,7 +55,7 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // DXF LADEN
+        // LOAD DXF
         // ---------------------------------------------------------
         private void openFileToolStripMenuItem_Click(object? sender, EventArgs e)
         {
@@ -92,7 +94,7 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // TRASSEN ERKENNEN (schnell, direkt nach dem Laden)
+        // DETECT ROADBEDS (fast, runs right after loading)
         // ---------------------------------------------------------
         private void ErkenneTrassen()
         {
@@ -120,7 +122,10 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // SEGMENTIEREN UND ANORDNEN
+        // SEGMENT AND ARRANGE
+        //
+        // The heavy work runs on a background task with progress
+        // reported to the status bar; the menus are disabled meanwhile.
         // ---------------------------------------------------------
         private async void segmentierenToolStripMenuItem_Click(object? sender, EventArgs e)
         {
@@ -202,7 +207,7 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // EINSTELLUNGEN
+        // SETTINGS
         // ---------------------------------------------------------
         private void einstellungenToolStripMenuItem_Click(object? sender, EventArgs e)
         {
@@ -217,8 +222,8 @@ namespace DxfSegmenter
             trackView1.Settings = _settings;
             kachelView1.Settings = _settings;
 
-            // Erkennung neu ausführen; vorhandene Segmente passen
-            // nicht mehr zu geänderten Einstellungen.
+            // Re-run the detection; existing segments no longer match the
+            // changed settings.
             if (_model != null)
                 ErkenneTrassen();
 
@@ -301,7 +306,7 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // ANSICHT
+        // VIEW OPTIONS, INFO AND MESSAGES
         // ---------------------------------------------------------
         private void ansichtOption_CheckedChanged(object? sender, EventArgs e)
         {
@@ -329,7 +334,7 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // STATUS UND MENÜS
+        // STATUS BAR AND MENU STATE
         // ---------------------------------------------------------
         private void AktualisiereStatus()
         {

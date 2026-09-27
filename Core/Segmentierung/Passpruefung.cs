@@ -5,14 +5,23 @@ using Clipper2Lib;
 
 namespace DxfSegmenter.Core.Segmentierung
 {
-    // ---------------------------------------------------------
-    // PASST EIN TEIL (GEDREHT) IN EIN RECHTECK?
-    //
-    // Geprüft werden alle Winkel in 1-Grad-Schritten sowie die
-    // Kantenrichtungen der konvexen Hülle.
-    // ---------------------------------------------------------
+    /// <summary>
+    /// Fit tests: does a part (possibly rotated) fit into a rectangle?
+    /// </summary>
+    /// <remarks>
+    /// <see cref="Passt(PathsD, double, double, out double)"/> tries all
+    /// angles in 1° steps plus the edge directions of the convex hull and is
+    /// used where any orientation is acceptable.
+    /// <see cref="PasstAusgerichtet"/> is the stricter test used by the
+    /// segmentation.
+    /// </remarks>
     public static class Passpruefung
     {
+        /// <summary>
+        /// True if the part fits into breite × hoehe in some orientation;
+        /// <paramref name="winkel"/> receives the rotation with the most slack.
+        /// Only the outer contour is considered.
+        /// </summary>
         public static bool Passt(PathsD teil, double breite, double hoehe, out double winkel)
         {
             winkel = 0.0;
@@ -71,14 +80,16 @@ namespace DxfSegmenter.Core.Segmentierung
         public static bool Passt(PathsD teil, double breite, double hoehe) =>
             Passt(teil, breite, hoehe, out _);
 
-        // ---------------------------------------------------------
-        // STRENGE PRÜFUNG FÜR DIE SEGMENTIERUNG
-        //
-        // Das Teil muss in seiner natürlichen Ausrichtung (kleinstes
-        // umschließendes Rechteck) in das Rechteck passen. Diagonal
-        // eingepasste, überlange Teile würden eine ganze Kachel
-        // belegen und lassen sich schlecht zusammen anordnen.
-        // ---------------------------------------------------------
+        /// <summary>
+        /// Strict test used by the segmentation: the part must fit in its
+        /// natural orientation (minimum-area bounding rectangle).
+        /// </summary>
+        /// <remarks>
+        /// Overlong parts that only fit diagonally would occupy a whole tile
+        /// each and pack badly. <paramref name="maxLaenge"/> (if &gt; 0) further
+        /// limits the long side. <paramref name="winkel"/> receives the rotation
+        /// that aligns the long side with the x axis.
+        /// </remarks>
         public static bool PasstAusgerichtet(PathsD teil, double breite, double hoehe, double maxLaenge, out double winkel)
         {
             winkel = 0.0;

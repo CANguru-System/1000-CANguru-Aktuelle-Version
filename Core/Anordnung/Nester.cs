@@ -9,26 +9,36 @@ using DxfSegmenter.Core.Segmentierung;
 
 namespace DxfSegmenter.Core.Anordnung
 {
-    // ---------------------------------------------------------
-    // SEGMENTE AUF KACHELN VERTEILEN (NESTING)
-    //
-    // Jede Kachel wird als Belegungsraster geführt. Ein Teil wird
-    // um den halben Teileabstand plus eine halbe Rasterdiagonale
-    // vergrößert gerastert; überlappen sich die Raster nicht,
-    // überlappen sich auch die Teile sicher nicht.
-    //
-    // Platzierung: für jede Drehung die unterste, dann linkeste
-    // freie Position (Bottom-Left); gewählt wird die Drehung mit
-    // der niedrigsten Oberkante. Neue Kacheln werden nur angelegt,
-    // wenn das Teil auf keine vorhandene passt.
-    // ---------------------------------------------------------
+    /// <summary>
+    /// Distributes the segments onto as few tiles as possible (nesting).
+    /// </summary>
+    /// <remarks>
+    /// Every tile is kept as an occupancy bitmap. A part is rasterised after
+    /// being grown by half the part spacing plus half a raster cell
+    /// diagonal: if the rasters do not overlap, the real parts are
+    /// guaranteed to keep the required spacing.
+    /// <para>
+    /// Placement: for every rotation the lowest, then leftmost free position
+    /// is searched (bottom-left strategy); the rotation with the lowest top
+    /// edge wins. Parts are processed largest first, so the small
+    /// connectors end up filling the gaps. A new tile is only created if a
+    /// part fits on none of the existing tiles.
+    /// </para>
+    /// </remarks>
     public static class Nester
     {
-        // Rasterweite (mm). Die Segmentierung lässt je Richtung zwei
-        // Rasterzellen Reserve, damit jedes Teil sicher platzierbar ist.
+        /// <summary>
+        /// Raster cell size (mm). The segmentation keeps two cells of reserve
+        /// in each direction so that every part can definitely be placed.
+        /// </summary>
         public const double Raster = 2.0;
         private const double WinkelSchritt = 15.0;
 
+        /// <summary>
+        /// Places all segments (except those marked too large) on tiles and
+        /// sets their tile index, rotation and position. Returns the number of
+        /// tiles used. Any previous placement is discarded.
+        /// </summary>
         public static int Anordnen(
             List<Segment> segmente,
             SegmenterSettings settings,
@@ -92,7 +102,7 @@ namespace DxfSegmenter.Core.Anordnung
 
                     if (beste < 0)
                     {
-                        // Selbst auf einer leeren Kachel kein Platz.
+                        // No room even on an empty tile: leave the part unplaced.
                         if (belegung.IstLeer)
                         {
                             kacheln.RemoveAt(k);
@@ -116,6 +126,8 @@ namespace DxfSegmenter.Core.Anordnung
             return kacheln.Count;
         }
 
+        // Candidate rotations: the natural orientation in 90° steps first,
+        // then every 15°, without duplicates.
         private static IEnumerable<double> Winkel(Segment seg)
         {
             var liste = new List<double>();
@@ -137,14 +149,17 @@ namespace DxfSegmenter.Core.Anordnung
         }
 
         // ---------------------------------------------------------
-        // EIN SEGMENT IN EINER DREHLAGE ALS RASTER
+        // ONE SEGMENT IN ONE ROTATION, RASTERISED
+        //
+        // Each raster row stores the occupied column spans; a cell is
+        // occupied if its centre lies inside the grown shape.
         // ---------------------------------------------------------
         private sealed class Variante
         {
             public double Winkel;
 
-            // Rasterursprung (min. Ecke der vergrößerten Form) relativ
-            // zum Schwerpunkt, sowie die echte Ausdehnung.
+            // Raster origin (minimum corner of the grown shape) relative to
+            // the centroid, and the real (not grown) extent.
             public double AnkerX, AnkerY;
             public double MinX, MinY, MaxX, MaxY;
 
@@ -209,7 +224,11 @@ namespace DxfSegmenter.Core.Anordnung
         }
 
         // ---------------------------------------------------------
-        // BELEGUNGSRASTER EINER KACHEL (Bitmaske je Zeile)
+        // OCCUPANCY RASTER OF ONE TILE (bit mask per row)
+        //
+        // Collision tests work on 64-bit words; on a collision the
+        // search jumps right past the occupied run instead of moving
+        // one cell at a time.
         // ---------------------------------------------------------
         private sealed class Belegung
         {
@@ -229,7 +248,7 @@ namespace DxfSegmenter.Core.Anordnung
                 _bits = new ulong[_zeilen * _worte];
             }
 
-            // Erstes belegtes Bit in [a, b] oder -1.
+            // First occupied bit in [a, b], or -1.
             private int ErstesBelegtes(int zeile, int a, int b)
             {
                 int basis = zeile * _worte;
@@ -246,6 +265,7 @@ namespace DxfSegmenter.Core.Anordnung
                 return -1;
             }
 
+            // First free bit at or after column ab (or the row width).
             private int ErstesFreies(int zeile, int ab)
             {
                 int basis = zeile * _worte;
@@ -257,9 +277,11 @@ namespace DxfSegmenter.Core.Anordnung
                 return _spalten;
             }
 
+            // Bottom-left search: lowest row first, then leftmost column.
+            // Returns the grid position plus the resulting top and right edge.
             public (int Gx, int Gy, double Oben, double Rechts)? Suche(Variante v, double rand)
             {
-                // Zulässiger Bereich, damit die echte Form im Nutzbereich liegt.
+                // Allowed grid range so that the real shape stays inside the usable area.
                 int gxMin = (int)Math.Ceiling((rand - v.MinX + v.AnkerX) / Raster - 1e-9);
                 int gxMax = (int)Math.Floor((_breite - rand - v.MaxX + v.AnkerX) / Raster + 1e-9);
                 int gyMin = (int)Math.Ceiling((rand - v.MinY + v.AnkerY) / Raster - 1e-9);
@@ -284,7 +306,7 @@ namespace DxfSegmenter.Core.Anordnung
                 return null;
             }
 
-            // 0 = frei, sonst Mindestverschiebung nach rechts.
+            // 0 = free, otherwise the minimum shift to the right.
             private int Kollision(Variante v, int gx, int gy)
             {
                 for (int j = 0; j < v.Zeilen; j++)
@@ -310,6 +332,7 @@ namespace DxfSegmenter.Core.Anordnung
                 return 0;
             }
 
+            // Marks the cells of a placed part as occupied.
             public void Belege(Variante v, int gx, int gy)
             {
                 for (int j = 0; j < v.Zeilen; j++)

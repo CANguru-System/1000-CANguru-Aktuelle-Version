@@ -6,36 +6,45 @@ using DxfSegmenter.Core.Trassen;
 
 namespace DxfSegmenter.Core.Segmentierung
 {
-    // ---------------------------------------------------------
-    // SCHWALBENSCHWANZ-DOPPELVERBINDER AN DEN STOSSSTELLEN
-    //
-    // Wo zwei Trassenteile aneinanderstoßen, erhalten beide je
-    // eine halbe schwalbenschwanzförmige Aussparung. Ein separat
-    // gelasertes, symmetrisches Verbinderstück (in der Fuge schmal,
-    // an den Enden breit) füllt beide Hälften und hält die Teile
-    // zusammen.
-    //
-    //   Ende ┌──┐           ┌──┐ Ende
-    //        │   ╲         ╱   │
-    //        │    ╲_______╱    │  ← Taille liegt in der Fuge
-    //        │    ╱       ╲    │
-    //        │   ╱         ╲   │
-    //        └──┘           └──┘
-    //
-    // Stoßstellen werden geometrisch ermittelt: zwei Teile, deren
-    // Konturen sich auf einer Linie berühren. Überlappende Teile
-    // (Brücke über ein anderes Gleis) erhalten keinen Verbinder.
-    // Je Gleismitte, die die Fuge kreuzt, wird ein Verbinder
-    // gesetzt; passt er dort nicht, wird er entlang der Fuge
-    // verschoben.
-    // ---------------------------------------------------------
+    /// <summary>
+    /// Double-dovetail ("butterfly") connectors at the joints between roadbed pieces.
+    /// </summary>
+    /// <remarks>
+    /// Where two roadbed pieces meet, both receive one half of a dovetail
+    /// shaped pocket. A separately cut, symmetric connector piece (narrow in
+    /// the joint, wide at the ends) fills both halves and locks the pieces
+    /// together, so they can neither be pulled apart nor twisted.
+    /// <code>
+    ///   end  +--+           +--+  end
+    ///        |   \         /   |
+    ///        |    \_______/    |   &lt;- waist lies in the joint
+    ///        |    /       \    |
+    ///        |   /         \   |
+    ///        +--+           +--+
+    /// </code>
+    /// Joints are found geometrically: two parts whose outlines touch along a
+    /// line. Overlapping parts (a bridge above another track) get no
+    /// connector. One connector is placed per track centre line crossing the
+    /// joint; if it does not fit there, it is moved along the joint.
+    /// </remarks>
     public static class Verbinder
     {
-        // Breiter als das ist keine Fuge mehr, sondern eine Überlappung.
+        // Anything wider than this is an overlap, not a joint (mm).
         private const double MaxFugenBreite = 1.0;
+
+        // Parts are grown by this amount (mm) so that the 0.02 mm cut gap
+        // becomes a thin, detectable overlap.
         private const double Aufweitung = 0.05;
+
+        // Step (mm) when searching for a free position along a joint.
         private const double Suchschritt = 2.5;
 
+        /// <summary>
+        /// Adds connectors to all joints: returns the roadbed pieces with their
+        /// pockets cut out, followed by the new connector pieces. Joints
+        /// without room for a connector are reported in <paramref name="hinweise"/>.
+        /// Returns the input unchanged if connectors are disabled.
+        /// </summary>
         public static List<Segment> Erzeuge(
             List<Segment> segmente,
             TrassenNetz netz,
@@ -73,7 +82,7 @@ namespace DxfSegmenter.Core.Segmentierung
                     {
                         var (mitte, richtung, laenge, breite) = Hauptachse(fuge[0]);
 
-                        // Überlappung (Brücke, andere Höhe) oder bloße Eckberührung.
+                        // Overlap (bridge, different height) or a mere corner contact.
                         if (breite > MaxFugenBreite ||
                             laenge < settings.VerbinderBreiteEnde + 2.0 * settings.VerbinderMindeststeg)
                         {
@@ -111,7 +120,7 @@ namespace DxfSegmenter.Core.Segmentierung
                 }
             }
 
-            // Aussparungen aus den Trassenteilen schneiden.
+            // Cut the pockets out of the roadbed pieces.
             var ergebnis = new List<Segment>(n + verbinder.Count);
             for (int i = 0; i < n; i++)
             {
@@ -148,9 +157,10 @@ namespace DxfSegmenter.Core.Segmentierung
             return ergebnis;
         }
 
-        // ---------------------------------------------------------
-        // FORM DER AUSSPARUNG (Mitte in der Fuge, Achse quer zur Fuge)
-        // ---------------------------------------------------------
+        /// <summary>
+        /// Pocket outline: centred on <paramref name="mitte"/> (in the joint),
+        /// long axis along <paramref name="quer"/> (across the joint).
+        /// </summary>
         public static PathD Schwalbe(PointD mitte, PointD quer, SegmenterSettings s)
         {
             PointD entlang = quer.Perp();
@@ -195,7 +205,10 @@ namespace DxfSegmenter.Core.Segmentierung
         }
 
         // ---------------------------------------------------------
-        // PASSENDE LAGE ENTLANG DER FUGE SUCHEN
+        // FIND A VALID POSITION ALONG THE JOINT
+        //
+        // Starts at the preferred point and alternates outwards in
+        // steps of Suchschritt: 0, +2.5, -2.5, +5, -5, ...
         // ---------------------------------------------------------
         private static PathD? SucheLage(
             PointD start, PointD richtung, PointD quer, PointD fugenMitte, double fugenLaenge,
@@ -220,7 +233,8 @@ namespace DxfSegmenter.Core.Segmentierung
             return null;
         }
 
-        // Ringsum Mindeststeg Holz, keine Berührung mit anderen Aussparungen.
+        // Valid if the minimum web of wood remains all around and the pocket
+        // keeps that distance from all other pockets.
         private static bool Gueltig(PathD tasche, PathsD vereinigt, List<PathD> taschen, SegmenterSettings s)
         {
             var mitSteg = Clipper.InflatePaths(
@@ -245,7 +259,10 @@ namespace DxfSegmenter.Core.Segmentierung
         }
 
         // ---------------------------------------------------------
-        // WO KREUZEN GLEISMITTEN DIE FUGE?
+        // WHERE DO TRACK CENTRE LINES CROSS THE JOINT?
+        //
+        // Crossings closer together than mindestAbstand are merged
+        // (both edges of a roadbed produce the same centre line).
         // ---------------------------------------------------------
         private static List<PointD> Gleiskreuzungen(
             TrassenNetz netz, Segment a, Segment b, PointD j0, PointD j1, double mindestAbstand)
@@ -284,7 +301,10 @@ namespace DxfSegmenter.Core.Segmentierung
         }
 
         // ---------------------------------------------------------
-        // HAUPTACHSE EINES SCHMALEN POLYGONS (kleinstes Rechteck)
+        // PRINCIPAL AXIS OF A THIN POLYGON (minimum-width rectangle)
+        //
+        // Used to turn the thin overlap sliver of two touching parts
+        // into a joint line: centre, direction, length and width.
         // ---------------------------------------------------------
         private static (PointD Mitte, PointD Richtung, double Laenge, double Breite) Hauptachse(PathD polygon)
         {

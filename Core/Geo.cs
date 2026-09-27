@@ -5,16 +5,17 @@ using Clipper2Lib;
 
 namespace DxfSegmenter.Core
 {
-    // ---------------------------------------------------------
-    // VEKTOR- UND POLYGONHILFEN
-    //
-    // Alle Berechnungen arbeiten mit Clipper2-PointD in
-    // DXF-Einheiten (Millimeter). Ein "Teil" (PathsD) besteht
-    // aus einer Außenkontur und optional weiteren Lochkonturen.
-    // ---------------------------------------------------------
+    /// <summary>
+    /// Vector and polygon helpers shared by all processing stages.
+    /// </summary>
+    /// <remarks>
+    /// All geometry uses Clipper2 <see cref="PointD"/> values in DXF units
+    /// (millimetres). A "part" (<see cref="PathsD"/>) is one outer contour
+    /// optionally followed by hole contours, as produced by Clipper2.
+    /// </remarks>
     public static class Geo
     {
-        // Rundungsgenauigkeit (Nachkommastellen) für Clipper2.
+        /// <summary>Number of decimal places Clipper2 rounds to (0.001 mm).</summary>
         public const int Precision = 3;
 
         public static PointD Add(this PointD a, PointD b) => new(a.x + b.x, a.y + b.y);
@@ -25,19 +26,21 @@ namespace DxfSegmenter.Core
 
         public static double Dot(this PointD a, PointD b) => a.x * b.x + a.y * b.y;
 
+        /// <summary>2D cross product (z component); positive if b is left of a.</summary>
         public static double Cross(this PointD a, PointD b) => a.x * b.y - a.y * b.x;
 
         public static double Len(this PointD a) => Math.Sqrt(a.x * a.x + a.y * a.y);
 
         public static double Dist(PointD a, PointD b) => a.Sub(b).Len();
 
+        /// <summary>Unit vector in the direction of <paramref name="a"/>; zero vector stays zero.</summary>
         public static PointD Unit(this PointD a)
         {
             double len = a.Len();
             return len < 1e-12 ? new PointD(0, 0) : new PointD(a.x / len, a.y / len);
         }
 
-        // Linke Normale (90 Grad gegen den Uhrzeigersinn).
+        /// <summary>Left-hand normal (rotated 90° counter-clockwise).</summary>
         public static PointD Perp(this PointD a) => new(-a.y, a.x);
 
         public static PointD Lerp(PointD a, PointD b, double t) =>
@@ -53,8 +56,10 @@ namespace DxfSegmenter.Core
         public static double DegToRad(double deg) => deg * Math.PI / 180.0;
 
         // ---------------------------------------------------------
-        // PUNKT IN POLYGON (Gerade-Ungerade-Regel über alle Konturen)
+        // POINT IN POLYGON (even-odd rule over all contours)
         // ---------------------------------------------------------
+
+        /// <summary>Crossing-number test for a single closed contour.</summary>
         public static bool Inside(PathD path, PointD p)
         {
             bool inside = false;
@@ -75,6 +80,7 @@ namespace DxfSegmenter.Core
             return inside;
         }
 
+        /// <summary>Point-in-part test; holes are excluded by the even-odd rule.</summary>
         public static bool Inside(PathsD part, PointD p)
         {
             bool inside = false;
@@ -89,11 +95,14 @@ namespace DxfSegmenter.Core
         }
 
         // ---------------------------------------------------------
-        // STRAHL GEGEN KONTUREN
-        //
-        // Liefert den kleinsten Abstand t > minT, an dem der Strahl
-        // origin + t * dir (dir normiert) eine Kante schneidet.
+        // RAY CASTING AGAINST CONTOURS
         // ---------------------------------------------------------
+
+        /// <summary>
+        /// Returns the smallest distance t &gt; <paramref name="minT"/> at which the ray
+        /// origin + t * dir (dir normalised) hits an edge of the part, or
+        /// +infinity if nothing is hit within <paramref name="maxDist"/>.
+        /// </summary>
         public static double RayExit(PathsD part, PointD origin, PointD dir, double maxDist, double minT = 1e-6)
         {
             double best = double.PositiveInfinity;
@@ -112,6 +121,10 @@ namespace DxfSegmenter.Core
             return best <= maxDist ? best : double.PositiveInfinity;
         }
 
+        /// <summary>
+        /// Ray parameter t at which the ray hits segment a-b, or NaN if the
+        /// ray is parallel to or misses the segment. t may be negative.
+        /// </summary>
         public static double RaySegment(PointD origin, PointD dir, PointD a, PointD b)
         {
             PointD s = b.Sub(a);
@@ -131,8 +144,13 @@ namespace DxfSegmenter.Core
         }
 
         // ---------------------------------------------------------
-        // ABSTAND PUNKT - STRECKE
+        // DISTANCES
         // ---------------------------------------------------------
+
+        /// <summary>
+        /// Distance from p to segment a-b; <paramref name="t"/> receives the
+        /// position (0..1) of the closest point on the segment.
+        /// </summary>
         public static double DistToSegment(PointD p, PointD a, PointD b, out double t)
         {
             PointD ab = b.Sub(a);
@@ -143,6 +161,7 @@ namespace DxfSegmenter.Core
             return Dist(p, Lerp(a, b, t));
         }
 
+        /// <summary>Distance from p to the nearest edge of any contour of the part.</summary>
         public static double DistToBoundary(PathsD part, PointD p)
         {
             double best = double.PositiveInfinity;
@@ -158,8 +177,10 @@ namespace DxfSegmenter.Core
         }
 
         // ---------------------------------------------------------
-        // KONVEXE HÜLLE (Monotone Chain)
+        // CONVEX HULL (Andrew's monotone chain)
         // ---------------------------------------------------------
+
+        /// <summary>Convex hull in counter-clockwise order.</summary>
         public static PathD ConvexHull(IEnumerable<PointD> points)
         {
             var pts = points
@@ -173,6 +194,7 @@ namespace DxfSegmenter.Core
             var hull = new PointD[pts.Count * 2];
             int k = 0;
 
+            // Lower hull.
             for (int i = 0; i < pts.Count; i++)
             {
                 while (k >= 2 && hull[k - 1].Sub(hull[k - 2]).Cross(pts[i].Sub(hull[k - 2])) <= 0)
@@ -180,6 +202,7 @@ namespace DxfSegmenter.Core
                 hull[k++] = pts[i];
             }
 
+            // Upper hull.
             for (int i = pts.Count - 2, lower = k + 1; i >= 0; i--)
             {
                 while (k >= lower && hull[k - 1].Sub(hull[k - 2]).Cross(pts[i].Sub(hull[k - 2])) <= 0)
@@ -191,8 +214,13 @@ namespace DxfSegmenter.Core
         }
 
         // ---------------------------------------------------------
-        // TRANSFORMATION: um pivot drehen und nach target verschieben
+        // RIGID TRANSFORMATION
         // ---------------------------------------------------------
+
+        /// <summary>
+        /// Rotates the part by <paramref name="angleDeg"/> around <paramref name="pivot"/>
+        /// and moves the pivot to <paramref name="target"/>.
+        /// </summary>
         public static PathsD Transform(PathsD part, PointD pivot, double angleDeg, PointD target)
         {
             double rad = DegToRad(angleDeg);
@@ -209,12 +237,15 @@ namespace DxfSegmenter.Core
             return result;
         }
 
+        /// <summary>Same transformation as above, applied to a single point.</summary>
         public static PointD Transform(PointD p, PointD pivot, double angleDeg, PointD target) =>
             p.Sub(pivot).Rotate(DegToRad(angleDeg)).Add(target);
 
         // ---------------------------------------------------------
-        // FLÄCHENSCHWERPUNKT EINES TEILS (inkl. Löcher)
+        // AREA CENTROID (holes included via their opposite orientation)
         // ---------------------------------------------------------
+
+        /// <summary>Area centroid of a part; falls back to the bounding-box centre for degenerate input.</summary>
         public static PointD Centroid(PathsD part)
         {
             double a = 0, cx = 0, cy = 0;
@@ -241,8 +272,13 @@ namespace DxfSegmenter.Core
         }
 
         // ---------------------------------------------------------
-        // DÜNNES RECHTECK ENTLANG EINER STRECKE (für Schnitte)
+        // SIMPLE SHAPES
         // ---------------------------------------------------------
+
+        /// <summary>
+        /// Thin rectangle along segment a-b. Subtracting it from a part cuts the
+        /// part along that line (used for all segmentation cuts).
+        /// </summary>
         public static PathD ThinRect(PointD a, PointD b, double width)
         {
             PointD n = b.Sub(a).Unit().Perp().Mul(width / 2.0);
@@ -256,6 +292,7 @@ namespace DxfSegmenter.Core
             };
         }
 
+        /// <summary>Axis-aligned rectangle as a counter-clockwise contour.</summary>
         public static PathD RectPath(double left, double bottom, double right, double top) =>
             new PathD
             {
@@ -266,8 +303,10 @@ namespace DxfSegmenter.Core
             };
 
         // ---------------------------------------------------------
-        // POLYTREE IN EINZELTEILE (Außenkontur + Löcher) ZERLEGEN
+        // SPLITTING CLIPPER RESULTS INTO PARTS
         // ---------------------------------------------------------
+
+        /// <summary>Splits a Clipper2 poly tree into separate parts (outer contour + its holes).</summary>
         public static List<PathsD> SplitParts(PolyTreeD tree)
         {
             var parts = new List<PathsD>();
@@ -287,7 +326,7 @@ namespace DxfSegmenter.Core
                     var hole = outer[j];
                     part.Add(hole.Polygon!);
 
-                    // Inseln innerhalb eines Loches sind eigene Teile.
+                    // Islands inside a hole are parts of their own.
                     CollectParts(hole, parts);
                 }
 
@@ -295,6 +334,7 @@ namespace DxfSegmenter.Core
             }
         }
 
+        /// <summary>Runs a Clipper2 boolean operation and returns the result as separate parts.</summary>
         public static List<PathsD> BooleanParts(ClipType type, PathsD subject, PathsD clip)
         {
             var tree = new PolyTreeD();
@@ -302,6 +342,7 @@ namespace DxfSegmenter.Core
             return SplitParts(tree);
         }
 
+        /// <summary>Concatenates all contours of several parts into one path list.</summary>
         public static PathsD Flatten(IEnumerable<PathsD> parts)
         {
             var result = new PathsD();
@@ -310,13 +351,20 @@ namespace DxfSegmenter.Core
             return result;
         }
 
+        /// <summary>Net area of a part (outer area minus holes), always positive.</summary>
         public static double Area(PathsD part) => Math.Abs(Clipper.Area(part));
 
         public static int HoleCount(PathsD part) => Math.Max(0, part.Count - 1);
 
         // ---------------------------------------------------------
-        // PUNKT MIT GRÖSSTEM ABSTAND ZUM RAND (für Beschriftungen)
+        // LABEL POSITION
         // ---------------------------------------------------------
+
+        /// <summary>
+        /// Approximates the point inside the part with the largest distance to
+        /// the boundary ("pole of inaccessibility"); used to place segment
+        /// numbers. <paramref name="clearance"/> receives that distance.
+        /// </summary>
         public static PointD LabelPoint(PathsD part, out double clearance)
         {
             var bounds = Clipper.GetBounds(part);
@@ -327,7 +375,7 @@ namespace DxfSegmenter.Core
             if (step <= 0)
                 return best;
 
-            // Grobes Raster, danach zweimal lokal verfeinern.
+            // Coarse grid over the whole part, then refine twice around the best point.
             for (int pass = 0; pass < 3; pass++)
             {
                 PointD center = best;

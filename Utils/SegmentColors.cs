@@ -4,7 +4,7 @@ namespace DxfSegmenter.Utils
 {
     public static class SegmentColors
     {
-        // Gut unterscheidbare, helle Füllfarben für die Anzeige.
+        // Light, easily distinguishable fill colours for the views.
         private static readonly Color[] displayPalette =
         {
             Color.FromArgb(141, 211, 199),
@@ -21,7 +21,7 @@ namespace DxfSegmenter.Utils
             Color.FromArgb(255, 255, 179)
         };
 
-        // Füllfarbe der Schwalbenschwanz-Verbinder.
+        /// <summary>Fill colour of the dovetail connectors (wood brown).</summary>
         public static Color Verbinder { get; } = Color.FromArgb(220, 160, 110, 60);
 
         public static Color Fill(int index, int alpha = 170)

@@ -1,60 +1,194 @@
-# 6000-DxfSegmenter
+# DXF Segmenter
 
-Zerlegt die Trassen (Sperrholz-Unterbau) eines WinTrack-Gleisplans in Teile,
-die in den Bauraum eines Lasercutters passen, verteilt sie platzsparend auf
-Kacheln und gibt je Kachel eine DXF-Datei zum Schneiden aus.
+**Laser-cut roadbeds for model railways – straight from your WinTrack track plan.**
 
-## Bedienung
+DXF Segmenter reads a track plan exported from [WinTrack](https://www.wintrack.de) as DXF,
+detects the roadbeds (the plywood strips the track is mounted on in open-grid
+benchwork), cuts them into pieces that fit the work area of a laser cutter, joins
+neighbouring pieces with dovetail connectors and packs everything onto as few
+laser sheets ("tiles") as possible. The result is one DXF file per sheet, ready
+for the laser, plus an assembly plan.
 
-1. **Datei → DXF öffnen** (Strg+O): Der Plan wird angezeigt, die Trassen werden
-   sofort erkannt (grüne Fläche).
-2. **Segmentierung → Einstellungen**: Bauraum (Vorgabe 410 × 400 mm), Rand,
-   Teileabstand, Trassenbreite usw. Die Werte werden gespeichert.
-3. **Segmentierung → Segmentieren und anordnen** (F5).
-4. Registerkarte **Kacheln**: Teile mit der Maus verschieben (auch auf eine
-   andere oder die leere „Neue Kachel“), mit Strg+Mausrad drehen (5°,
-   mit Umschalt 1°), R dreht um 90°. Rot umrandete Teile überlappen oder ragen
-   aus dem Nutzbereich. F6 ordnet alles neu an.
-5. **Datei → Kacheln als DXF exportieren** (Strg+E): je Kachel eine Datei
-   `<Name>_KachelNN.dxf` mit den Layern `SCHNITT` (Konturen) und `GRAVUR`
-   (Segmentnummern als Linien). Optional `KACHEL` (Rahmen, nicht schneiden).
-6. **Datei → Montageplan exportieren**: alle Segmente mit Nummern an ihrer
-   Einbaulage über dem Gleisplan.
+*Deutsche Fassung: [README.de.md](README.de.md) · Magazine article (German):
+[Dokumentation/Trassen_aus_dem_Laser.pdf](Dokumentation/Trassen_aus_dem_Laser.pdf)*
 
-## Erwartete DXF-Struktur (WinTrack-Export)
+![Main window with a segmented station track plan](Dokumentation/images/main-window.png)
 
-| Farbe (ACI) | Bedeutung                                      |
-|-------------|------------------------------------------------|
-| 16          | Trassenränder (beide Seiten jeder Trasse)      |
-| 250         | Gleise                                         |
-| 230         | Höhenmarken (Text = Höhe in mm, „T“-Symbol)    |
-| Linientyp DOT | verdeckte Abschnitte (werden normal verarbeitet) |
+---
 
-Die Farben sind in den Einstellungen änderbar.
+## Why?
 
-## Verfahren
+Roadbeds are traditionally drawn onto large plywood sheets and cut out with a
+jigsaw – slow, dusty and rarely accurate to better than a millimetre or two.
+A laser cutter is precise and repeatable, but its work area is small
+(often around 400 × 400 mm). Splitting metres of roadbed by hand so that every
+piece fits, the cuts are sensible and the joints line up is tedious.
+DXF Segmenter automates exactly that.
 
-- **Trassenerkennung** (`Core/Trassen`): Randlinien werden zu Ketten verbunden,
-  die Trassenbreite als häufigster Randabstand bestimmt und je Kette die Seite
-  ermittelt, auf der die Trasse liegt. Weichen und Kreuzungen müssen nicht
-  erkannt werden – die Bänder überlappen dort und werden vereinigt.
-- **Höhen**: Höhenmarken werden der nächsten Gleismitte zugeordnet und über das
-  Gleisnetz (inkl. Weichenanschlüssen) interpoliert. Überlappende Trassen
-  werden nur bei passender Höhe vereinigt, damit Brücken und Rampen über
-  anderen Gleisen eigene Teile bleiben. Verdächtige Überlappungen mit geringem
-  Höhenunterschied werden als Hinweis gemeldet.
-- **Lücken schließen**: Parallele Trassen mit kleinem Abstand (z. B. im
-  Bahnhof) werden zu einem Brett zusammengefasst.
-- **Segmentierung** (`Core/Segmentierung`): Schnitte quer zur Gleismitte,
-  von den Enden her so lang wie möglich; keine Schnitte, die ein anderes Gleis
-  schräg kreuzen, keine Kleinstreste und dünnen Stege.
-- **Verbinder** (`Core/Segmentierung/Verbinder.cs`): An jeder Stoßstelle
-  zweier Teile erhalten beide je eine halbe Schwalbenschwanz-Aussparung; ein
-  symmetrisches Verbinderstück (in der Fuge schmal, an den Enden breit) wird
-  separat gelasert und hält die Teile zusammen. Je Gleismitte, die die Fuge
-  kreuzt, ein Verbinder; ringsum bleibt ein Mindeststeg stehen. Übereinander
-  liegende Teile (andere Höhe) erhalten keinen Verbinder. Die Verbinderstücke
-  werden mit auf die Kacheln verteilt und erscheinen im Montageplan auf dem
-  Layer `VERBINDER` an ihrer Einbaustelle.
-- **Anordnung** (`Core/Anordnung`): Rasterbasiertes Bottom-Left-Nesting mit
-  Drehungen in 15°-Schritten und garantiertem Teileabstand.
+## Features
+
+- **Roadbed detection without track recognition** – the roadbed edges from the
+  DXF are joined into bands and merged. Turnouts, crossings and station throats
+  come out right automatically because their bands simply overlap.
+- **Automatic roadbed width** – determined from the drawing (70 mm in the sample
+  plans), or set manually.
+- **Station boards** – parallel roadbeds with small gaps (default ≤ 10 mm) are
+  merged into one board.
+- **Height-aware** – WinTrack height markers are interpolated across the whole
+  track network, including turnout connections. Overlapping roadbeds are merged
+  only if their heights match, so bridges, helixes and ramps above other tracks
+  stay separate. Suspiciously small height differences are reported.
+- **Hidden track** (dotted in WinTrack: tunnels, staging yards) is processed like
+  any other track.
+- **Smart segmentation** – cuts are always perpendicular to the track, as long as
+  the tile allows, never at an angle across another track, without thin webs or
+  tiny leftovers. Numbering follows the track.
+- **Double-dovetail connectors** at every joint: both pieces get half a pocket,
+  a separately cut symmetric connector locks them together.
+- **Nesting** – parts are rotated in 15° steps and packed bottom-left with a
+  guaranteed spacing; the small connectors fill the gaps.
+- **Interactive tile view** – drag parts (also onto another or a new tile),
+  rotate them, conflicts are highlighted in red.
+- **Laser-ready export** – one DXF per tile with layers `SCHNITT` (cut) and
+  `GRAVUR` (engrave, numbers as stroke-font polylines), plus an assembly plan.
+
+| Dovetail connector | Exported tile as shown in laser software |
+|---|---|
+| ![Dovetail connector principle](Dokumentation/images/dovetail-connector.png) | ![Exported tile](Dokumentation/images/laser-tile.png) |
+
+## Requirements
+
+- Windows 10/11
+- [.NET 10 SDK](https://dotnet.microsoft.com/download) (to build) or .NET 10 Desktop Runtime (to run)
+- A track plan exported from WinTrack as DXF (other CAD programs work if the
+  roadbed edges are drawn as lines of their own colour – see *Input format*)
+
+## Build and run
+
+```powershell
+git clone https://github.com/CANguru-System/6000-DxfSegmenter.git
+cd 6000-DxfSegmenter
+dotnet build
+dotnet run
+```
+
+Or open `DxfSegmenter.slnx` in Visual Studio 2026 and press F5.
+The repository contains a local `nuget.config` that restores packages from
+nuget.org only.
+
+## Usage
+
+1. **Datei → DXF öffnen** (Ctrl+O). The plan is shown and the roadbeds are
+   detected immediately (green area).
+2. **Segmentierung → Einstellungen** – set your laser's work area (default
+   410 × 400 mm), margins, part spacing and connector dimensions. Settings are
+   saved in `%AppData%\DxfSegmenter\einstellungen.json`.
+3. **Segmentierung → Segmentieren und anordnen** (F5). After about a second the
+   tile view opens.
+4. **Kacheln** tab – adjust if needed:
+   - drag a part with the left mouse button (also onto *Neue Kachel* to start a new tile)
+   - Ctrl + mouse wheel rotates by 5° (with Shift: 1°), **R** rotates by 90°
+   - red outline = overlap or outside the usable area; **F6** re-arranges everything
+5. **Datei → Kacheln als DXF exportieren** (Ctrl+E) – writes `<name>_Kachel01.dxf`, …
+6. **Datei → Montageplan exportieren** – assembly plan with all numbered parts.
+
+In the laser software, assign *cut* to layer `SCHNITT` and a light *line/engrave*
+setting to layer `GRAVUR`. Do a test cut of two pieces with one connector first
+and adjust the connector clearance (*Spiel*) to your material and laser.
+
+![Tile view](Dokumentation/images/tile-view.png)
+
+## Input format
+
+WinTrack puts everything on one layer and distinguishes elements by colour
+(AutoCAD colour index). The colours can be changed in the settings.
+
+| Colour | Meaning |
+|---|---|
+| 16 | Roadbed edges (both sides of every roadbed) |
+| 250 | Track outlines (used to decide on which side of an edge the roadbed lies) |
+| 230 | Height markers: numeric text (height in mm) plus a "T" symbol |
+| line type DOT | hidden track – processed normally |
+
+## Settings
+
+| Setting | Default | Meaning |
+|---|---|---|
+| Kachelbreite × Kachelhöhe | 410 × 400 mm | laser work area (one tile) |
+| Randabstand | 5 mm | free margin along the tile edges |
+| Teileabstand | 3 mm | minimum spacing between parts |
+| Max. Segmentlänge | 0 (off) | optionally force shorter pieces |
+| Trassenbreite | 0 (auto) | roadbed width |
+| Lücken schließen | ≤ 10 mm | merge parallel roadbeds into one board |
+| Höhentoleranz | 10 mm | max. height difference for merging |
+| Verbinder Länge / Taille / Ende | 40 / 12 / 22 mm | connector length, waist and end width |
+| Verbinder Spiel / Mindeststeg | 0.1 / 5 mm | clearance and minimum wood around a pocket |
+| Schrifthöhe | 8 mm | height of the engraved numbers |
+
+## How it works
+
+![Architecture](Dokumentation/images/architecture.png)
+
+The processing is a pipeline of independent stages (`Core/`):
+
+| Stage | Class | What it does |
+|---|---|---|
+| Read | `DxfConverter`, `TrackModel` | loads lines, arcs, texts and their colours |
+| Detect | `Trassen/TrassenErkennung` | joins edges into chains, estimates the width, determines the roadbed side, interpolates heights over a graph of all centre lines (harmonic interpolation), splits bands into 100 mm pieces and grows height-consistent areas |
+| Segment | `Segmentierung/TrassenSegmentierer` | cuts perpendicular to the centre lines from the ends inwards, checking every piece with `Passpruefung` (minimum-area rectangle must fit the tile) |
+| Connect | `Segmentierung/Verbinder` | finds joints geometrically and cuts the dovetail pockets |
+| Arrange | `Anordnung/Nester` | raster-based bottom-left nesting with 64-bit row masks |
+| Export | `Export/DxfExport`, `Export/Strichschrift` | writes tile files and the assembly plan |
+
+The UI (`MainForm`, `TrackView`, `KachelView`, dialogs) is WinForms; both views
+derive from `Rendering/ZoomPanView`. Polygon operations use
+[Clipper2](https://github.com/AngusJohnson/Clipper2), DXF I/O uses
+[IxMilia.Dxf](https://github.com/ixmilia/dxf).
+
+> **Naming note:** identifiers are German because the domain language of the
+> project is German (e.g. *Trasse* = roadbed, *Kachel* = tile, *Verbinder* =
+> connector, *Fläche* = area, *Höhe* = height). All code comments are in English.
+
+## Project layout
+
+```
+Core/
+  DxfConverter.cs, TrackModel.cs, Geo.cs, SegmenterSettings.cs
+  Trassen/        roadbed detection and data model
+  Segmentierung/  segmentation, fit test, connectors
+  Anordnung/      nesting
+  Export/         DXF export and stroke font
+Rendering/        zoom/pan base view
+Resources/        program icon (+ generator script)
+TEST/             sample WinTrack plans (Oval, oben, Bahnhof, SBH)
+Dokumentation/    magazine article (German) and images
+```
+
+## Results with the sample plans
+
+| Plan | Roadbed pieces | Connectors | Tiles |
+|---|---|---|---|
+| Oval (Märklin C track) | 11 | 11 | 3 |
+| Upper level with ramp (`oben.dxf`) | 14 | 12 | 3 |
+| Station with turnouts and crossing (`Bahnhof.dxf`) | 25 | 35 | 8 |
+| Staging yard with ramp (`SBH.dxf`) | 37 | 50 | 10 |
+
+Processing time is about one second per plan.
+
+## Limitations
+
+- Tailored to WinTrack exports; other programs need roadbed edges in a dedicated colour.
+- Height interpolation is only as good as the height markers; a marker placed
+  exactly between two tracks may be assigned to the wrong one.
+- Nesting typically reaches 50–60 % sheet utilisation with curved parts; manual
+  tweaking in the tile view can sometimes save a sheet.
+
+## Safety
+
+Laser cutting wood produces smoke and fire risk. Use proper extraction, wear
+eye protection suitable for your laser's wavelength and never leave the machine
+unattended.
+
+---
+
+© 2026 CANguru

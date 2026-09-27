@@ -6,12 +6,14 @@ using System.Windows.Forms;
 
 namespace DxfSegmenter
 {
-    // ---------------------------------------------------------
-    // INFO-FENSTER: Programmname, Version und Symbol
-    //
-    // Alle Angaben stammen aus der Projektdatei (Product,
-    // Version, Description, Copyright).
-    // ---------------------------------------------------------
+    /// <summary>
+    /// "About" dialog: program name, version and icon.
+    /// </summary>
+    /// <remarks>
+    /// All values come from the assembly attributes generated from the
+    /// project file (Product, Version, Description, Copyright), so the
+    /// version only needs to be maintained in DxfSegmenter.csproj.
+    /// </remarks>
     public class InfoDialog : Form
     {
         public InfoDialog()
@@ -42,7 +44,7 @@ namespace DxfSegmenter
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
-            // Programmsymbol in großer Auflösung.
+            // Program icon in high resolution (256 px frame of the embedded .ico).
             var bild = new PictureBox
             {
                 Size = new Size(128, 128),

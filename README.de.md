@@ -1,0 +1,63 @@
+# 6000-DxfSegmenter
+
+*English version: [README.md](README.md) · Ausführlicher Artikel:
+[Dokumentation/Trassen_aus_dem_Laser.pdf](Dokumentation/Trassen_aus_dem_Laser.pdf)*
+
+Zerlegt die Trassen (Sperrholz-Unterbau) eines WinTrack-Gleisplans in Teile,
+die in den Bauraum eines Lasercutters passen, verteilt sie platzsparend auf
+Kacheln und gibt je Kachel eine DXF-Datei zum Schneiden aus.
+
+## Bedienung
+
+1. **Datei → DXF öffnen** (Strg+O): Der Plan wird angezeigt, die Trassen werden
+   sofort erkannt (grüne Fläche).
+2. **Segmentierung → Einstellungen**: Bauraum (Vorgabe 410 × 400 mm), Rand,
+   Teileabstand, Trassenbreite usw. Die Werte werden gespeichert.
+3. **Segmentierung → Segmentieren und anordnen** (F5).
+4. Registerkarte **Kacheln**: Teile mit der Maus verschieben (auch auf eine
+   andere oder die leere „Neue Kachel“), mit Strg+Mausrad drehen (5°,
+   mit Umschalt 1°), R dreht um 90°. Rot umrandete Teile überlappen oder ragen
+   aus dem Nutzbereich. F6 ordnet alles neu an.
+5. **Datei → Kacheln als DXF exportieren** (Strg+E): je Kachel eine Datei
+   `<Name>_KachelNN.dxf` mit den Layern `SCHNITT` (Konturen) und `GRAVUR`
+   (Segmentnummern als Linien). Optional `KACHEL` (Rahmen, nicht schneiden).
+6. **Datei → Montageplan exportieren**: alle Segmente mit Nummern an ihrer
+   Einbaulage über dem Gleisplan.
+
+## Erwartete DXF-Struktur (WinTrack-Export)
+
+| Farbe (ACI) | Bedeutung                                      |
+|-------------|------------------------------------------------|
+| 16          | Trassenränder (beide Seiten jeder Trasse)      |
+| 250         | Gleise                                         |
+| 230         | Höhenmarken (Text = Höhe in mm, „T“-Symbol)    |
+| Linientyp DOT | verdeckte Abschnitte (werden normal verarbeitet) |
+
+Die Farben sind in den Einstellungen änderbar.
+
+## Verfahren
+
+- **Trassenerkennung** (`Core/Trassen`): Randlinien werden zu Ketten verbunden,
+  die Trassenbreite als häufigster Randabstand bestimmt und je Kette die Seite
+  ermittelt, auf der die Trasse liegt. Weichen und Kreuzungen müssen nicht
+  erkannt werden – die Bänder überlappen dort und werden vereinigt.
+- **Höhen**: Höhenmarken werden der nächsten Gleismitte zugeordnet und über das
+  Gleisnetz (inkl. Weichenanschlüssen) interpoliert. Überlappende Trassen
+  werden nur bei passender Höhe vereinigt, damit Brücken und Rampen über
+  anderen Gleisen eigene Teile bleiben. Verdächtige Überlappungen mit geringem
+  Höhenunterschied werden als Hinweis gemeldet.
+- **Lücken schließen**: Parallele Trassen mit kleinem Abstand (z. B. im
+  Bahnhof) werden zu einem Brett zusammengefasst.
+- **Segmentierung** (`Core/Segmentierung`): Schnitte quer zur Gleismitte,
+  von den Enden her so lang wie möglich; keine Schnitte, die ein anderes Gleis
+  schräg kreuzen, keine Kleinstreste und dünnen Stege.
+- **Verbinder** (`Core/Segmentierung/Verbinder.cs`): An jeder Stoßstelle
+  zweier Teile erhalten beide je eine halbe Schwalbenschwanz-Aussparung; ein
+  symmetrisches Verbinderstück (in der Fuge schmal, an den Enden breit) wird
+  separat gelasert und hält die Teile zusammen. Je Gleismitte, die die Fuge
+  kreuzt, ein Verbinder; ringsum bleibt ein Mindeststeg stehen. Übereinander
+  liegende Teile (andere Höhe) erhalten keinen Verbinder. Die Verbinderstücke
+  werden mit auf die Kacheln verteilt und erscheinen im Montageplan auf dem
+  Layer `VERBINDER` an ihrer Einbaustelle.
+- **Anordnung** (`Core/Anordnung`): Rasterbasiertes Bottom-Left-Nesting mit
+  Drehungen in 15°-Schritten und garantiertem Teileabstand.

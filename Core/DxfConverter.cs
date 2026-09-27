@@ -8,10 +8,13 @@ using IxMilia.Dxf.Entities;
 
 namespace DxfSegmenter.Core
 {
+    /// <summary>
+    /// Reads a DXF file (typically a WinTrack export) into a <see cref="TrackModel"/>.
+    /// </summary>
     public static class DxfConverter
     {
         // ---------------------------------------------------------
-        // DXF LADEN UND IN TRACKMODEL UMWANDELN
+        // LOAD DXF AND CONVERT IT INTO A TRACKMODEL
         // ---------------------------------------------------------
         public static TrackModel Load(string filename)
         {
@@ -19,7 +22,7 @@ namespace DxfSegmenter.Core
             var model = new TrackModel { FileName = filename };
 
             // -----------------------------------------------------
-            // Diagnose der DXF-Struktur
+            // Diagnostic output of the DXF structure (debug only)
             // -----------------------------------------------------
             Debug.WriteLine("===== DXF ANALYSE =====");
 
@@ -39,7 +42,7 @@ namespace DxfSegmenter.Core
                 model.LayerColors[layer.Name] = layer.Color.RawValue;
 
             // -----------------------------------------------------
-            // Rohgeometrie im Modell speichern
+            // Store the raw geometry in the model
             // -----------------------------------------------------
             model.Lines = file.Entities
                 .OfType<DxfLine>()
@@ -54,7 +57,7 @@ namespace DxfSegmenter.Core
                 .ToList();
 
             // -----------------------------------------------------
-            // LWPOLYLINE übernehmen, klassische POLYLINE umwandeln
+            // Keep LWPOLYLINEs, convert classic POLYLINEs
             // -----------------------------------------------------
             foreach (var lw in file.Entities.OfType<DxfLwPolyline>())
             {
@@ -93,13 +96,16 @@ namespace DxfSegmenter.Core
         }
     }
 
-    // ---------------------------------------------------------
-    // HILFEN FÜR DXF-GEOMETRIE
-    // ---------------------------------------------------------
+    /// <summary>
+    /// Helpers for converting DXF curves into point lists.
+    /// </summary>
     public static class DxfGeometry
     {
-        // Bogen in Stützpunkte zerlegen. Die Sehnenabweichung
-        // bleibt unter chordTolerance.
+        /// <summary>
+        /// Splits an arc into points so that the chord deviation from the true
+        /// arc stays below <paramref name="chordTolerance"/> (mm). DXF arcs run
+        /// counter-clockwise from start to end angle.
+        /// </summary>
         public static List<PointD> TessellateArc(DxfArc arc, double chordTolerance = 0.05)
         {
             double start = NormalizeAngle(arc.StartAngle);
@@ -109,6 +115,7 @@ namespace DxfSegmenter.Core
             if (sweep <= 0.0)
                 sweep += 360.0;
 
+            // Angular step (degrees) that keeps the sagitta below the tolerance.
             double r = Math.Max(arc.Radius, 1e-6);
             double maxStep = chordTolerance >= r
                 ? 30.0
@@ -128,6 +135,7 @@ namespace DxfSegmenter.Core
             return points;
         }
 
+        /// <summary>Vertices of a polyline; closed polylines repeat the first point at the end. Bulges are ignored.</summary>
         public static List<PointD> PolylinePoints(DxfLwPolyline poly)
         {
             var pts = poly.Vertices.Select(v => new PointD(v.X, v.Y)).ToList();
@@ -138,6 +146,7 @@ namespace DxfSegmenter.Core
             return pts;
         }
 
+        /// <summary>Maps an angle in degrees to the range [0, 360).</summary>
         public static double NormalizeAngle(double angle)
         {
             angle %= 360.0;

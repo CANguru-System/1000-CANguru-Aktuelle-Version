@@ -13,22 +13,21 @@ using DxfSegmenter.Utils;
 
 namespace DxfSegmenter
 {
-    // ---------------------------------------------------------
-    // KACHEL-ANSICHT (BAURAUM DES LASERCUTTERS)
-    //
-    // Alle Kacheln nebeneinander; am Ende eine leere Kachel, auf
-    // die ein Segment gezogen werden kann, um eine neue Kachel
-    // anzulegen.
-    //
-    //   Linke Maustaste ziehen      : Segment verschieben
-    //   Strg + Mausrad              : Segment drehen (5 Grad)
-    //   Strg + Umschalt + Mausrad   : Segment drehen (1 Grad)
-    //   R / Umschalt + R            : Segment um 90 Grad drehen
-    //   Linke Maustaste auf Leere   : Ansicht verschieben
-    //
-    // Rot umrandete Segmente überlappen andere oder ragen aus dem
-    // Nutzbereich.
-    // ---------------------------------------------------------
+    /// <summary>
+    /// Tile view ("Kacheln" tab): the laser cutter work areas with the placed parts.
+    /// </summary>
+    /// <remarks>
+    /// All tiles are shown in a grid, followed by one empty tile onto which a
+    /// part can be dragged to start a new tile.
+    /// <list type="bullet">
+    /// <item>Drag with left mouse button: move a part (also to another tile)</item>
+    /// <item>Ctrl + mouse wheel: rotate the selected part by 5° (with Shift: 1°)</item>
+    /// <item>R / Shift + R: rotate by +90° / -90°</item>
+    /// <item>Left button on empty space: pan the view</item>
+    /// </list>
+    /// Parts outlined in red overlap others (including the required spacing)
+    /// or extend beyond the usable area.
+    /// </remarks>
     public class KachelView : ZoomPanView
     {
         private const double KachelAbstand = 40.0;
@@ -64,7 +63,7 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // DATEN ÜBERNEHMEN
+        // SET DATA
         // ---------------------------------------------------------
         public void SetSegmente(List<Segment>? segmente)
         {
@@ -89,10 +88,14 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // KACHEL-LAYOUT
+        // TILE LAYOUT
+        //
+        // Tiles are arranged in a roughly square grid. Tile k's
+        // origin (lower-left corner) is returned by Ursprung(k).
         // ---------------------------------------------------------
-        // Während des Ziehens bleibt das Raster fest, damit die
-        // Kacheln nicht unter dem Mauszeiger springen.
+
+        // While dragging, the grid is frozen so that tiles do not jump
+        // under the mouse cursor when the tile count changes.
         private int? _anzeigeFix;
 
         private int AnzeigeKacheln => _anzeigeFix ?? KachelAnzahl + 1;
@@ -138,7 +141,7 @@ namespace DxfSegmenter
             return true;
         }
 
-        // Form eines Segments in Weltkoordinaten dieser Ansicht.
+        // Shape of a segment in this view's world coordinates (cached).
         private PathsD Form(Segment seg)
         {
             if (!_formCache.TryGetValue(seg, out var form))
@@ -159,7 +162,11 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // KONFLIKTE: ÜBERLAPPUNG ODER AUSSERHALB DES NUTZBEREICHS
+        // CONFLICTS: OVERLAP OR OUTSIDE THE USABLE AREA
+        //
+        // Exact test with Clipper2: each part is grown by half the
+        // spacing; any intersection between two grown parts means
+        // the spacing is violated.
         // ---------------------------------------------------------
         private void PruefeKonflikte()
         {
@@ -199,7 +206,7 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // BEARBEITEN
+        // EDITING
         // ---------------------------------------------------------
         public void Drehe(Segment? seg, double winkel)
         {
@@ -221,7 +228,7 @@ namespace DxfSegmenter
             Geaendert(seg);
         }
 
-        // Leere Kacheln entfernen und Nummern lückenlos vergeben.
+        // Remove empty tiles and renumber the remaining ones without gaps.
         private void KachelnVerdichten()
         {
             var belegt = _segmente.Where(s => s.IstPlatziert).Select(s => s.Kachel).Distinct().OrderBy(k => k).ToList();
@@ -232,7 +239,7 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // MAUS UND TASTATUR
+        // MOUSE AND KEYBOARD
         // ---------------------------------------------------------
         private Segment? SegmentBei(PointD welt) =>
             _segmente.Where(s => s.IstPlatziert).LastOrDefault(s => Geo.Inside(Form(s), welt));
@@ -299,7 +306,7 @@ namespace DxfSegmenter
             KachelnVerdichten();
             Geaendert(seg);
 
-            // Anzahl der Kacheln kann sich geändert haben.
+            // The number of tiles may have changed.
             FitToWindow();
         }
 
@@ -330,7 +337,7 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // ZEICHNEN
+        // PAINTING
         // ---------------------------------------------------------
         protected override void OnPaint(PaintEventArgs e)
         {

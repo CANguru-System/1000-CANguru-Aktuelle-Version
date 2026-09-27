@@ -15,12 +15,15 @@ using IxMilia.Dxf.Entities;
 
 namespace DxfSegmenter
 {
-    // ---------------------------------------------------------
-    // GLEISPLAN-ANSICHT
-    //
-    // Zeigt die DXF-Rohgeometrie, die erkannte Trassenfläche und
-    // die Segmente an ihrer Einbaulage. Ein Klick wählt ein Segment.
-    // ---------------------------------------------------------
+    /// <summary>
+    /// Track plan view ("Gleisplan" tab).
+    /// </summary>
+    /// <remarks>
+    /// Shows the raw DXF geometry (roadbed edges red, dotted where hidden;
+    /// height markers blue), the detected roadbed area, and the segments at
+    /// their installed position. Clicking a segment selects it; the
+    /// selection is mirrored in the tile view via <see cref="SegmentGewaehlt"/>.
+    /// </remarks>
     public class TrackView : ZoomPanView
     {
         private TrackModel? _model;
@@ -63,7 +66,7 @@ namespace DxfSegmenter
         public Color TrassenFillColor { get; set; } = Color.FromArgb(90, 120, 200, 120);
 
         // ---------------------------------------------------------
-        // MODELL UND ERGEBNISSE ÜBERNEHMEN
+        // SET MODEL AND RESULTS
         // ---------------------------------------------------------
         public void SetModel(TrackModel? model)
         {
@@ -103,7 +106,10 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // ZEICHNEN
+        // PAINTING
+        //
+        // Order: roadbed area or segments first (filled), then the
+        // raw geometry on top, then overlays and labels.
         // ---------------------------------------------------------
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -153,7 +159,7 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // ROHE DXF-GEOMETRIE
+        // RAW DXF GEOMETRY
         // ---------------------------------------------------------
         private void DrawRawGeometry(Graphics graphics)
         {
@@ -202,7 +208,7 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // TRASSENFLÄCHE UND SEGMENTE
+        // ROADBED AREA AND SEGMENTS
         // ---------------------------------------------------------
         private void DrawTrassenflaeche(Graphics graphics)
         {
@@ -259,7 +265,7 @@ namespace DxfSegmenter
                     graphics.DrawLines(pen, linie.Punkte.Select(WorldToScreen).ToArray());
             }
 
-            // Randlinien ohne erkannte Seite hervorheben.
+            // Highlight edge lines whose roadbed side could not be determined.
             using var fehlerPen = new Pen(Color.Magenta, 3.0f);
             foreach (var kette in _netz.Ketten.Where(k => k.Seite == 0 && k.Rand.Count > 1))
                 graphics.DrawLines(fehlerPen, kette.Rand.Select(WorldToScreen).ToArray());
@@ -305,7 +311,7 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // AUSWAHL PER KLICK
+        // SELECTION BY CLICK
         // ---------------------------------------------------------
         protected override void OnMouseClick(MouseEventArgs e)
         {

@@ -3,6 +3,7 @@ using System.Windows.Forms;
 
 namespace DxfSegmenter
 {
+    /// <summary>Application entry point.</summary>
     static class Program
     {
         [STAThread]

@@ -8,29 +8,42 @@ using IxMilia.Dxf.Entities;
 
 namespace DxfSegmenter.Core.Trassen
 {
-    // ---------------------------------------------------------
-    // TRASSENERKENNUNG
-    //
-    // WinTrack zeichnet jede Trasse als zwei Randlinien im
-    // Abstand der Trassenbreite (Farbe 16). Ablauf:
-    //
-    //  1. Randlinien zu Ketten verbinden
-    //  2. Trassenbreite als häufigsten Randabstand bestimmen
-    //  3. Je Kette die Seite bestimmen, auf der die Trasse liegt
-    //  4. Höhenmarken den Mittellinien zuordnen
-    //  5. Bänder in kurze Stücke teilen und höhengerecht zu
-    //     Flächen vereinigen; kleine Lücken schließen
-    // ---------------------------------------------------------
+    /// <summary>
+    /// Roadbed detection: turns the raw roadbed edge lines of a WinTrack
+    /// export into merged roadbed areas with centre lines and heights.
+    /// </summary>
+    /// <remarks>
+    /// WinTrack draws every roadbed as two edge lines (colour 16) that are
+    /// one roadbed width apart. Processing steps:
+    /// <list type="number">
+    /// <item>Join the edge lines into chains.</item>
+    /// <item>Determine the roadbed width as the most frequent distance between parallel edges.</item>
+    /// <item>For every chain, determine on which side the roadbed lies.</item>
+    /// <item>Assign the height markers and interpolate heights across the track network.</item>
+    /// <item>Split the bands into short pieces and merge them into areas,
+    /// respecting heights; close small gaps.</item>
+    /// </list>
+    /// Turnouts and crossings need no special handling: their bands simply
+    /// overlap and the union produces the correct outline.
+    /// </remarks>
     public static class TrassenErkennung
     {
+        // Endpoints closer than this (mm) are treated as the same node.
         private const double KnotenToleranz = 0.2;
+
+        // Chains are split where the direction changes by more than this.
         private const double EckWinkelGrad = 20.0;
+
+        // Length of the band pieces used for height-aware merging (mm).
         private const double StueckLaenge = 100.0;
+
+        // Height markers further away from any track are ignored (mm).
         private const double MaxMarkenAbstand = 150.0;
 
-        // Unterhalb dieses Höhenabstands ist eine Überlappung verdächtig.
+        // Overlaps with less height difference than this are reported as suspicious (mm).
         private const double KnappeHoehe = 50.0;
 
+        /// <summary>Runs the complete detection on a loaded model.</summary>
         public static TrassenNetz Erkenne(TrackModel model, SegmenterSettings settings)
         {
             var netz = new TrassenNetz();
@@ -92,7 +105,10 @@ namespace DxfSegmenter.Core.Trassen
         }
 
         // ---------------------------------------------------------
-        // 1. KANTEN EINER FARBE SAMMELN
+        // 1. COLLECT ALL EDGES OF ONE COLOUR
+        //
+        // Lines, arcs (tessellated) and polylines of the given colour
+        // become a flat list of short straight edges.
         // ---------------------------------------------------------
         private readonly record struct Kante(PointD A, PointD B, bool Gepunktet);
 
@@ -131,16 +147,17 @@ namespace DxfSegmenter.Core.Trassen
         }
 
         // ---------------------------------------------------------
-        // 1b. KANTEN ZU KETTEN VERBINDEN
+        // 1b. JOIN EDGES INTO CHAINS
         //
-        // Ketten enden an Verzweigungen und an Knicken; eine echte
-        // Trassenrandlinie ist eine glatte Versatzkurve.
+        // Chains end at branch points and at sharp corners, because a
+        // genuine roadbed edge is a smooth offset curve of the track.
         // ---------------------------------------------------------
         private static List<TrassenKette> BaueKetten(List<Kante> kanten)
         {
             var knoten = new List<PointD>();
             var raster = new Dictionary<(long, long), List<int>>();
 
+            // Returns the node index for p, merging points within KnotenToleranz.
             int KnotenVon(PointD p)
             {
                 long cx = (long)Math.Floor(p.x / KnotenToleranz);
@@ -171,6 +188,7 @@ namespace DxfSegmenter.Core.Trassen
                 return knoten.Count - 1;
             }
 
+            // Build an undirected graph; duplicate and zero-length edges are dropped.
             var nachbarn = new List<List<int>>();
             var kantenPunktiert = new Dictionary<(int, int), bool>();
 
@@ -199,7 +217,7 @@ namespace DxfSegmenter.Core.Trassen
 
             bool Besuche(int a, int b) => besucht.Add((Math.Min(a, b), Math.Max(a, b)));
 
-            // Offene Ketten: an Endpunkten und Verzweigungen beginnen.
+            // Open chains: start at end points and branch points (degree != 2).
             for (int start = 0; start < knoten.Count; start++)
             {
                 if (nachbarn[start].Count == 2 || nachbarn[start].Count == 0)
@@ -228,7 +246,7 @@ namespace DxfSegmenter.Core.Trassen
                 }
             }
 
-            // Übrig bleiben geschlossene Ringe.
+            // Whatever is left consists of closed rings (all nodes of degree 2).
             for (int start = 0; start < knoten.Count; start++)
             {
                 if (nachbarn[start].Count != 2)
@@ -258,7 +276,8 @@ namespace DxfSegmenter.Core.Trassen
                 roh.Add((kette, true));
             }
 
-            // An Knicken teilen und in TrassenKette umwandeln.
+            // Split at corners and convert into TrassenKette objects. A chain
+            // counts as dotted (hidden) if most of its edges are dotted.
             var ergebnis = new List<TrassenKette>();
 
             foreach (var (kettenKnoten, geschlossen) in roh)
@@ -289,9 +308,11 @@ namespace DxfSegmenter.Core.Trassen
             return ergebnis;
         }
 
+        // Splits a point list at sharp corners. A closed ring without corners
+        // stays closed; otherwise it is opened at the first corner.
         private static List<(List<PointD>, bool)> TeileAnKnicken(List<PointD> punkte, bool geschlossen)
         {
-            // Doppelte Punkte entfernen.
+            // Remove duplicate consecutive points.
             var pts = new List<PointD>();
             foreach (var p in punkte)
             {
@@ -328,7 +349,7 @@ namespace DxfSegmenter.Core.Trassen
                     return result;
                 }
 
-                // Am ersten Knick beginnen und einmal herum laufen.
+                // Start at the first corner and walk once around the ring.
                 int s0 = knicke[0];
                 var ring = Enumerable.Range(0, n + 1).Select(i => pts[(s0 + i) % n]).ToList();
                 var knickSet = new HashSet<int>(knicke.Select(k => (k - s0 + n) % n));
@@ -341,6 +362,7 @@ namespace DxfSegmenter.Core.Trassen
             return result;
         }
 
+        // Splits an open point list at the given corner indices.
         private static void SplitOffen(List<PointD> pts, HashSet<int> knicke, List<(List<PointD>, bool)> result)
         {
             var aktuell = new List<PointD> { pts[0] };
@@ -360,6 +382,7 @@ namespace DxfSegmenter.Core.Trassen
                 result.Add((aktuell, false));
         }
 
+        // Creates a chain and precomputes its cumulative arc lengths.
         private static TrassenKette? ErzeugeKette(int id, List<PointD> pts, bool geschlossen, bool gepunktet)
         {
             var rand = new PathD(pts);
@@ -383,6 +406,7 @@ namespace DxfSegmenter.Core.Trassen
             };
         }
 
+        // All edges of all chains, tagged with the chain id (for the spatial grid).
         private static List<(PointD, PointD, int)> KettenSegmente(List<TrassenKette> ketten)
         {
             var segs = new List<(PointD, PointD, int)>();
@@ -395,10 +419,12 @@ namespace DxfSegmenter.Core.Trassen
         }
 
         // ---------------------------------------------------------
-        // 2. TRASSENBREITE SCHÄTZEN
+        // 2. ESTIMATE THE ROADBED WIDTH
         //
-        // Häufigster Abstand zwischen parallelen Randlinien,
-        // gewichtet mit der Kantenlänge.
+        // Rays are cast perpendicular from every edge; hits on
+        // parallel edges are collected in a 0.5 mm histogram weighted
+        // by edge length. The most frequent distance wins and is
+        // refined by averaging all samples within ±1 mm.
         // ---------------------------------------------------------
         private static double SchaetzeBreite(List<TrassenKette> ketten, SegmentGrid grid)
         {
@@ -457,10 +483,12 @@ namespace DxfSegmenter.Core.Trassen
         }
 
         // ---------------------------------------------------------
-        // 3. SEITE DER TRASSE BESTIMMEN
+        // 3. DETERMINE THE ROADBED SIDE
         //
-        // Auf der richtigen Seite liegt im Abstand der Breite eine
-        // parallele Gegenrandlinie, und das Gleis liegt näher.
+        // Sampled every 10 mm along the chain. On the correct side
+        // there is a parallel opposite edge exactly one width away
+        // (2 votes), and the track itself is closer (1 vote).
+        // Returns +1 (left), -1 (right) or 0 (undecided).
         // ---------------------------------------------------------
         private static int BestimmeSeite(TrassenKette kette, double breite, SegmentGrid trassen, SegmentGrid gleis)
         {
@@ -509,6 +537,7 @@ namespace DxfSegmenter.Core.Trassen
             return links > rechts ? 1 : -1;
         }
 
+        // Distance to the nearest hit along the ray (ignoring hits closer than 0.5 mm).
         private static double ErsterTreffer(SegmentGrid grid, PointD p, PointD dir, double maxDist)
         {
             double best = double.PositiveInfinity;
@@ -521,7 +550,11 @@ namespace DxfSegmenter.Core.Trassen
         }
 
         // ---------------------------------------------------------
-        // VERSATZLINIE (Punkt i entspricht Punkt i des Randes)
+        // OFFSET LINE (point i corresponds to point i of the edge)
+        //
+        // Each vertex is moved along the bisector of its adjacent
+        // edge normals; the miter factor keeps the offset distance
+        // correct in bends (clamped for very sharp corners).
         // ---------------------------------------------------------
         private static PathD Versatz(PathD rand, bool geschlossen, double abstand)
         {
@@ -564,10 +597,12 @@ namespace DxfSegmenter.Core.Trassen
         }
 
         // ---------------------------------------------------------
-        // 4. HÖHENMARKEN LESEN
+        // 4. READ THE HEIGHT MARKERS
         //
-        // WinTrack-Marke: Text mit der Höhe und ein "T" aus drei
-        // Linien. Die Spitze des Stiels zeigt auf das Gleis.
+        // A WinTrack marker is a text with the height plus a "T"
+        // drawn from three lines. The tip of the stem is used as the
+        // marker position; without the symbol the text position is
+        // used instead.
         // ---------------------------------------------------------
         private static List<HoehenMarke> LeseHoehenmarken(TrackModel model, SegmenterSettings settings)
         {
@@ -586,7 +621,7 @@ namespace DxfSegmenter.Core.Trassen
                 var ort = new PointD(text.Location.X, text.Location.Y);
                 PointD position = ort;
 
-                // Knotenpunkt des "T" in Textnähe suchen.
+                // Find the junction of the "T" near the text.
                 PointD? knoten = null;
                 double best = 12.0;
                 foreach (var (a, b) in linien)
@@ -611,7 +646,8 @@ namespace DxfSegmenter.Core.Trassen
                         else if (Geo.Dist(b, knoten.Value) < 0.1) richtungen.Add(a.Sub(b));
                     }
 
-                    // Stiel: die Richtung ohne entgegengesetztes Gegenstück.
+                    // The stem is the direction without an opposite counterpart
+                    // (the two halves of the cross bar point in opposite directions).
                     var stiel = richtungen.FirstOrDefault(d =>
                         !richtungen.Any(o => d.Unit().Dot(o.Unit()) < -0.95));
 
@@ -627,7 +663,10 @@ namespace DxfSegmenter.Core.Trassen
         }
 
         // ---------------------------------------------------------
-        // 4b. HÖHEN DEN KETTEN ZUORDNEN
+        // 4b. PROJECT A POINT ONTO A CHAIN'S CENTRE LINE
+        //
+        // Returns the distance and the corresponding arc length u
+        // (measured along the edge, since the lines are index-aligned).
         // ---------------------------------------------------------
         private static (double Dist, double U) ProjiziereAufMitte(TrassenKette k, PointD p)
         {
@@ -648,15 +687,16 @@ namespace DxfSegmenter.Core.Trassen
         }
 
         // ---------------------------------------------------------
-        // 4b. HÖHEN ÜBER DAS GLEISNETZ INTERPOLIEREN
+        // 4c. INTERPOLATE HEIGHTS ACROSS THE TRACK NETWORK
         //
-        // Knoten entlang aller Mittellinien bilden einen Graphen.
-        // Verbunden werden: Nachbarknoten auf derselben Linie, die
-        // deckungsgleichen Mittellinien beider Randlinien einer
-        // Trasse und tangentiale Anschlüsse (Weichen). Höhenmarken
-        // sind feste Werte; dazwischen wird harmonisch interpoliert,
-        // was auf einer Strecke einer linearen Rampe entspricht.
-        // Kreuzende Gleise (Brücken) werden nicht verbunden.
+        // Nodes placed every 50 mm along all centre lines form a
+        // graph. Edges connect: neighbouring nodes on the same line,
+        // the coinciding centre lines derived from both edges of one
+        // roadbed, and tangential connections (turnouts). Height
+        // markers are fixed values; the remaining nodes are
+        // interpolated harmonically, which along a plain track is a
+        // linear ramp. Crossing tracks (bridges) are not connected
+        // because their directions differ.
         // ---------------------------------------------------------
         private sealed class HoehenKnoten
         {
@@ -674,7 +714,7 @@ namespace DxfSegmenter.Core.Trassen
             var aktive = netz.Ketten.Where(k => k.Seite != 0 && k.Mittellinie.Count > 1).ToList();
             var fest = aktive.ToDictionary(k => k, _ => new List<(double U, double H)>());
 
-            // Marken der nächstgelegenen Mittellinie zuordnen.
+            // Assign each marker to the nearest centre line.
             foreach (var marke in netz.Marken)
             {
                 var abstaende = aktive
@@ -688,7 +728,7 @@ namespace DxfSegmenter.Core.Trassen
                 if (dmin > MaxMarkenAbstand)
                     continue;
 
-                // Auch die zweite Randlinie derselben Trasse erhält die Höhe.
+                // The second edge of the same roadbed (same centre line) gets the height too.
                 foreach (var (kette, proj) in abstaende.Where(a => a.Proj.Dist <= dmin + 3.0))
                     fest[kette].Add((proj.U, marke.Hoehe));
 
@@ -702,7 +742,7 @@ namespace DxfSegmenter.Core.Trassen
             if (fest.Values.All(l => l.Count == 0))
                 return;
 
-            // Knoten erzeugen.
+            // Create the nodes: regular samples plus one node per marker.
             const double Abstand = 50.0;
             var knoten = new List<HoehenKnoten>();
             var kettenKnoten = new Dictionary<TrassenKette, List<int>>();
@@ -728,7 +768,8 @@ namespace DxfSegmenter.Core.Trassen
                 var liste = new List<int>();
                 foreach (var (u, h, istFest) in us)
                 {
-                    // Freie Knoten zu dicht an festen Knoten entfallen.
+                    // Free nodes too close to a fixed node are dropped; coinciding
+                    // fixed nodes are averaged.
                     if (liste.Count > 0 && u - knoten[liste[^1]].U < 1.0)
                     {
                         var letzter = knoten[liste[^1]];
@@ -764,7 +805,7 @@ namespace DxfSegmenter.Core.Trassen
                 knoten[b].Kanten.Add((a, gewicht));
             }
 
-            // Entlang der Linien.
+            // Edges along each line, weighted by inverse distance.
             foreach (var (k, liste) in kettenKnoten)
             {
                 for (int i = 1; i < liste.Count; i++)
@@ -777,7 +818,7 @@ namespace DxfSegmenter.Core.Trassen
                 }
             }
 
-            // Räumliches Raster der Knoten.
+            // Spatial grid of the nodes for neighbourhood queries.
             const double Zelle = 25.0;
             var raster = new Dictionary<(int, int), List<int>>();
             for (int i = 0; i < knoten.Count; i++)
@@ -800,7 +841,8 @@ namespace DxfSegmenter.Core.Trassen
                                     yield return j;
             }
 
-            // Deckungsgleiche Mittellinien und tangentiale Anschlüsse.
+            // Coinciding centre lines (within 3 mm, parallel) and tangential
+            // connections of chain ends (turnouts, within half a roadbed width).
             for (int i = 0; i < knoten.Count; i++)
             {
                 var a = knoten[i];
@@ -817,7 +859,7 @@ namespace DxfSegmenter.Core.Trassen
                     if (ReferenceEquals(b.Kette, a.Kette) || Math.Abs(a.T.Cross(b.T)) > (istEnde ? 0.3 : 0.1))
                         continue;
 
-                    // Abstand quer zur Richtung (Knoten liegen versetzt).
+                    // Lateral distance only; nodes on parallel lines are staggered.
                     double quer = Math.Abs(b.P.Sub(a.P).Cross(a.T));
                     if (quer > radius)
                         continue;
@@ -838,7 +880,9 @@ namespace DxfSegmenter.Core.Trassen
                     Verbinde(i, bester, 1.0 / Math.Max(1.0, besterAbstand));
             }
 
-            // Startwerte durch Breitensuche, dann SOR-Iteration.
+            // Initial values by breadth-first search from the fixed nodes, then
+            // successive over-relaxation (SOR, omega = 1.8) until converged.
+            // Components without any marker keep NaN (height unknown).
             var queue = new Queue<int>(Enumerable.Range(0, knoten.Count).Where(i => knoten[i].Fest));
             while (queue.Count > 0)
             {
@@ -890,7 +934,12 @@ namespace DxfSegmenter.Core.Trassen
         }
 
         // ---------------------------------------------------------
-        // 5. BÄNDER IN KURZE STÜCKE TEILEN
+        // 5. SPLIT THE BANDS INTO SHORT PIECES
+        //
+        // Each piece is the polygon between an edge section and the
+        // matching section of the opposite edge. Consecutive pieces
+        // share their end points exactly, so the union joins them
+        // seamlessly.
         // ---------------------------------------------------------
         private static void BaueStuecke(TrassenNetz netz)
         {
@@ -935,14 +984,16 @@ namespace DxfSegmenter.Core.Trassen
         }
 
         // ---------------------------------------------------------
-        // 5b. STÜCKE HÖHENGERECHT ZU FLÄCHEN VEREINIGEN
+        // 5b. MERGE PIECES INTO AREAS, RESPECTING HEIGHTS
         //
-        // Berührende oder überlappende Stücke gehören zusammen,
-        // wenn ihre Höhen passen. Eine Fläche wächst von einem
-        // Startstück aus und nimmt kein Stück auf, das mit einem
-        // bereits enthaltenen Stück in Höhenkonflikt steht. So
-        // werden Brücken und übereinander liegende Rampen nicht
-        // miteinander verschmolzen.
+        // Touching or overlapping pieces belong together if their
+        // heights match ("merge" edge), otherwise they conflict
+        // ("conflict" edge). An area grows from a seed piece and
+        // never accepts a piece that conflicts with a piece already
+        // in the area. Bridges and ramps above other tracks are thus
+        // never fused into one board. Each area is then unioned and
+        // small gaps are closed by a morphological closing
+        // (offset outwards, then inwards by half the gap width).
         // ---------------------------------------------------------
         private static void BildeFlaechen(TrassenNetz netz, SegmenterSettings settings)
         {
@@ -954,6 +1005,8 @@ namespace DxfSegmenter.Core.Trassen
             double luecke = settings.LueckenSchliessen ? Math.Max(0.0, settings.MaxLuecke) : 0.0;
             double aufweitung = Math.Max(luecke / 2.0, 0.05) + 0.01;
 
+            // Pieces grown by half the gap, so that pieces up to the gap width
+            // apart count as touching.
             var aufgeweitet = stuecke
                 .Select(s => Clipper.InflatePaths(
                     new PathsD { s.Polygon }, aufweitung, JoinType.Miter, EndType.Polygon, 2.0, Geo.Precision))
@@ -962,6 +1015,7 @@ namespace DxfSegmenter.Core.Trassen
             var verbinden = Enumerable.Range(0, n).Select(_ => new List<int>()).ToArray();
             var konflikt = Enumerable.Range(0, n).Select(_ => new List<int>()).ToArray();
 
+            // Sweep over pieces sorted by x to find overlapping pairs quickly.
             var reihenfolge = Enumerable.Range(0, n).OrderBy(i => stuecke[i].Box.left).ToArray();
             var knapp = new List<(PointD Ort, double Diff)>();
 
@@ -1005,7 +1059,8 @@ namespace DxfSegmenter.Core.Trassen
                 }
             }
 
-            // Übereinander liegende Trassen mit wenig Höhenabstand melden.
+            // Report stacked roadbeds with suspiciously little height difference
+            // (at most five locations, at least 300 mm apart).
             var gemeldet = new List<PointD>();
             foreach (var (ort, diff) in knapp.OrderBy(k => k.Diff))
             {
@@ -1021,7 +1076,7 @@ namespace DxfSegmenter.Core.Trassen
                 }
             }
 
-            // Flächen wachsen lassen, tiefste Lage zuerst.
+            // Grow the areas (breadth-first), starting with the lowest pieces.
             var start = Enumerable.Range(0, n)
                 .OrderBy(i => double.IsNaN(stuecke[i].HoeheMin) ? double.MaxValue : stuecke[i].HoeheMin)
                 .ThenBy(i => i);
@@ -1091,10 +1146,12 @@ namespace DxfSegmenter.Core.Trassen
                 netz.Flaechen.Add(flaeche);
             }
 
-            // Leere Flächen (nur Kleinstteile) entfernen.
+            // Drop areas that consisted of tiny fragments only.
             netz.Flaechen.RemoveAll(f => f.Teile.Count == 0);
         }
 
+        // Two pieces are compatible if heights are ignored, unknown, or their
+        // height ranges overlap within the tolerance.
         private static bool HoehenPassen(TrassenStueck a, TrassenStueck b, SegmenterSettings settings)
         {
             if (!settings.HoehenBeruecksichtigen)
@@ -1107,6 +1164,8 @@ namespace DxfSegmenter.Core.Trassen
             return a.HoeheMin - tol <= b.HoeheMax && b.HoeheMin - tol <= a.HoeheMax;
         }
 
+        // Centre lines inside one area: maximal runs of consecutive pieces of
+        // the same chain that belong to the area.
         private static IEnumerable<TrassenMittellinie> MittellinienDerFlaeche(TrassenNetz netz, int fid)
         {
             foreach (var gruppe in netz.Stuecke.GroupBy(s => s.KetteId))
@@ -1124,8 +1183,8 @@ namespace DxfSegmenter.Core.Trassen
                     continue;
                 }
 
-                // Bei geschlossenen Ketten am ersten Wechsel beginnen,
-                // damit ein Lauf nicht am Kettenanfang zerfällt.
+                // For closed chains start at the first change of area so that a
+                // run is not split at the arbitrary start of the chain.
                 int start = 0;
                 if (kette.Geschlossen)
                 {
@@ -1154,6 +1213,7 @@ namespace DxfSegmenter.Core.Trassen
             }
         }
 
+        // Concatenates the centre line sections of consecutive pieces.
         private static PathD Verkette(List<TrassenStueck> stuecke)
         {
             var result = new PathD();

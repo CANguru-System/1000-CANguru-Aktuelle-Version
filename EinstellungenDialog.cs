@@ -5,12 +5,14 @@ using DxfSegmenter.Core;
 
 namespace DxfSegmenter
 {
-    // ---------------------------------------------------------
-    // EINSTELLUNGEN BEARBEITEN
-    // ---------------------------------------------------------
+    /// <summary>
+    /// Dialog for editing <see cref="SegmenterSettings"/>. The layout is built
+    /// in code (two columns of label/value rows); on OK the edited copy is
+    /// available in <see cref="Ergebnis"/>.
+    /// </summary>
     public class EinstellungenDialog : Form
     {
-        // Spalte, in die Ueberschrift/Zahl/Schalter gerade einfügen.
+        // Column that Ueberschrift/Zahl/Schalter currently add their rows to.
         private TableLayoutPanel _tabelle;
         private readonly ToolTip _tipps = new();
 
@@ -56,8 +58,7 @@ namespace DxfSegmenter
             AutoSizeMode = AutoSizeMode.GrowAndShrink;
             Padding = new Padding(12);
 
-            // Zwei Spalten, damit der Dialog auch auf kleinen
-            // Bildschirmen vollständig sichtbar bleibt.
+            // Two columns so that the dialog stays fully visible on small screens.
             var haupt = new TableLayoutPanel
             {
                 ColumnCount = 2,
@@ -163,7 +164,7 @@ namespace DxfSegmenter
         }
 
         // ---------------------------------------------------------
-        // AUFBAU
+        // LAYOUT HELPERS (heading, numeric field, check box)
         // ---------------------------------------------------------
         private static TableLayoutPanel NeueSpalte()
         {
@@ -232,7 +233,7 @@ namespace DxfSegmenter
             feld.Value = Math.Clamp((decimal)wert, feld.Minimum, feld.Maximum);
 
         // ---------------------------------------------------------
-        // WERTE ÜBERTRAGEN
+        // TRANSFER VALUES BETWEEN SETTINGS AND CONTROLS
         // ---------------------------------------------------------
         private void Schreiben(SegmenterSettings s)
         {

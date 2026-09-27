@@ -5,12 +5,21 @@ using IxMilia.Dxf.Entities;
 
 namespace DxfSegmenter.Core
 {
+    /// <summary>
+    /// Raw geometry of a loaded DXF track plan, as read by <see cref="DxfConverter"/>.
+    /// </summary>
+    /// <remarks>
+    /// The model is deliberately "dumb": it only holds the DXF entities. All
+    /// interpretation (which lines are roadbed edges, tracks or height
+    /// markers) happens later based on the entity colours.
+    /// </remarks>
     public class TrackModel
     {
+        /// <summary>Full path of the DXF file the model was loaded from.</summary>
         public string FileName { get; set; } = string.Empty;
 
         // ---------------------------------------------------------
-        // ROHGEOMETRIE AUS DEM DXF
+        // RAW DXF GEOMETRY
         // ---------------------------------------------------------
         public List<DxfLine> Lines { get; set; } = new();
 
@@ -18,21 +27,26 @@ namespace DxfSegmenter.Core
 
         public List<DxfText> Texts { get; set; } = new();
 
-        // Im DXF bereits vorhandene (LW)POLYLINE-Objekte.
+        /// <summary>(LW)POLYLINE objects already present in the DXF (POLYLINE converted to LWPOLYLINE).</summary>
         public List<DxfLwPolyline> Polylines { get; set; } = new();
 
-        // Layerfarben für Objekte mit Farbe "VONLAYER".
+        /// <summary>Layer colours, needed for entities whose colour is "BYLAYER".</summary>
         public Dictionary<string, int> LayerColors { get; } =
             new(StringComparer.OrdinalIgnoreCase);
 
         // ---------------------------------------------------------
-        // WIRKSAME FARBE (AutoCAD-Farbindex)
+        // EFFECTIVE COLOUR (AutoCAD colour index)
         // ---------------------------------------------------------
+
+        /// <summary>
+        /// Effective colour index of an entity, resolving BYLAYER/BYBLOCK via the
+        /// layer table (white/7 if the layer is unknown).
+        /// </summary>
         public int ColorOf(DxfEntity entity)
         {
             int raw = entity.Color.RawValue;
 
-            // 0 = VONBLOCK, 256 = VONLAYER
+            // 0 = BYBLOCK, 256 = BYLAYER
             if (raw == 0 || raw == 256)
             {
                 return LayerColors.TryGetValue(entity.Layer ?? string.Empty, out int layerColor)
@@ -44,8 +58,14 @@ namespace DxfSegmenter.Core
         }
 
         // ---------------------------------------------------------
-        // VERDECKTE (GESTRICHELTE / GEPUNKTETE) OBJEKTE
+        // HIDDEN (DASHED / DOTTED) ENTITIES
         // ---------------------------------------------------------
+
+        /// <summary>
+        /// True for entities drawn with a non-continuous line type. WinTrack
+        /// uses dotted lines for hidden track (tunnels, staging yards); such
+        /// track is processed like any other.
+        /// </summary>
         public static bool IsDotted(DxfEntity entity)
         {
             string name = entity.LineTypeName ?? string.Empty;
@@ -57,14 +77,17 @@ namespace DxfSegmenter.Core
         }
 
         // ---------------------------------------------------------
-        // GESAMT-BOUNDING-BOX
+        // OVERALL BOUNDING BOX
         // ---------------------------------------------------------
+
+        /// <summary>Bounding box of all lines, arcs and polylines; false if the model is empty.</summary>
         public bool TryGetBounds(out double minX, out double minY, out double maxX, out double maxY)
         {
             double x0 = double.MaxValue, y0 = double.MaxValue;
             double x1 = double.MinValue, y1 = double.MinValue;
             bool found = false;
 
+            // Out parameters cannot be captured by a local function, hence the locals.
             void Include(double x, double y)
             {
                 x0 = Math.Min(x0, x);

@@ -6,14 +6,17 @@ using Clipper2Lib;
 
 namespace DxfSegmenter.Rendering
 {
-    // ---------------------------------------------------------
-    // GRUNDLAGE FÜR ZOOMBARE ANSICHTEN
-    //
-    // Weltkoordinaten in mm, Y nach oben (wie DXF).
-    //   Mausrad             : zoomen
-    //   Mittlere Maustaste  : verschieben
-    //   Doppelklick links   : einpassen
-    // ---------------------------------------------------------
+    /// <summary>
+    /// Base class for zoomable and pannable 2D views.
+    /// </summary>
+    /// <remarks>
+    /// World coordinates are in mm with Y pointing up (as in DXF).
+    /// <list type="bullet">
+    /// <item>Mouse wheel: zoom around the cursor</item>
+    /// <item>Middle mouse button: pan</item>
+    /// <item>Left double-click: fit everything into the window</item>
+    /// </list>
+    /// </remarks>
     public class ZoomPanView : Control
     {
         private const float ViewMargin = 30.0f;
@@ -45,7 +48,7 @@ namespace DxfSegmenter.Rendering
             TabStop = true;
         }
 
-        // Abgeleitete Ansichten liefern ihre Weltgrenzen.
+        /// <summary>Derived views return the world extent of their content (false = nothing to show).</summary>
         protected virtual bool TryGetWorldBounds(out RectD bounds)
         {
             bounds = new RectD(0, 0, 0, 0);
@@ -53,7 +56,7 @@ namespace DxfSegmenter.Rendering
         }
 
         // ---------------------------------------------------------
-        // GESAMTE ZEICHNUNG IN DAS FENSTER EINPASSEN
+        // FIT THE WHOLE DRAWING INTO THE WINDOW
         // ---------------------------------------------------------
         public void FitToWindow()
         {
@@ -81,7 +84,7 @@ namespace DxfSegmenter.Rendering
             double worldCenterX = (b.left + b.right) / 2.0;
             double worldCenterY = (b.top + b.bottom) / 2.0;
 
-            // DXF verwendet Y nach oben, der Bildschirm Y nach unten.
+            // DXF has Y pointing up, the screen has Y pointing down.
             _offsetX = ClientSize.Width / 2.0 - worldCenterX * _scale;
             _offsetY = ClientSize.Height / 2.0 + worldCenterY * _scale;
 
@@ -90,7 +93,7 @@ namespace DxfSegmenter.Rendering
         }
 
         // ---------------------------------------------------------
-        // KOORDINATENTRANSFORMATION
+        // COORDINATE TRANSFORMATION (world mm <-> screen pixels)
         // ---------------------------------------------------------
         protected PointF WorldToScreen(double worldX, double worldY) =>
             new PointF(
@@ -140,7 +143,10 @@ namespace DxfSegmenter.Rendering
         }
 
         // ---------------------------------------------------------
-        // MAUSRAD-ZOOM
+        // MOUSE WHEEL ZOOM
+        //
+        // Derived views may consume the wheel event (e.g. to rotate a
+        // part) by setting HandledMouseEventArgs.Handled.
         // ---------------------------------------------------------
         protected override void OnMouseWheel(MouseEventArgs e)
         {
@@ -159,7 +165,7 @@ namespace DxfSegmenter.Rendering
 
             _scale = Math.Max(0.0001, Math.Min(100000.0, _scale * factor));
 
-            // Der Punkt unter dem Mauszeiger bleibt an derselben Stelle.
+            // The point under the mouse cursor stays where it is.
             _offsetX = location.X - worldBeforeZoom.x * _scale;
             _offsetY = location.Y + worldBeforeZoom.y * _scale;
 
@@ -167,7 +173,7 @@ namespace DxfSegmenter.Rendering
         }
 
         // ---------------------------------------------------------
-        // ANSICHT MIT MAUS VERSCHIEBEN
+        // PAN THE VIEW WITH THE MOUSE
         // ---------------------------------------------------------
         protected void BeginPan(Point location)
         {

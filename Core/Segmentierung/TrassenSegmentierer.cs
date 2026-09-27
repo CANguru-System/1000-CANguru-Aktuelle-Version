@@ -7,36 +7,46 @@ using DxfSegmenter.Core.Trassen;
 
 namespace DxfSegmenter.Core.Segmentierung
 {
-    // ---------------------------------------------------------
-    // TRASSENFLÄCHEN IN KACHELGERECHTE SEGMENTE ZERLEGEN
-    //
-    // Geschnitten wird immer quer zur Gleismittellinie. Von einem
-    // Ende der Fläche aus wird der Schnitt so weit nach innen
-    // geschoben, wie das abgetrennte Stück (bei beliebiger Drehung)
-    // noch in den Nutzbereich einer Kachel passt. Schnitte, die die
-    // Fläche nicht trennen (z. B. mitten in einer Weiche), oder
-    // die schmale Reststücke erzeugen, werden übersprungen.
-    // ---------------------------------------------------------
+    /// <summary>
+    /// Cuts the roadbed areas into pieces that fit onto a tile.
+    /// </summary>
+    /// <remarks>
+    /// Cuts are always made perpendicular to a track centre line. Starting
+    /// from an end of an area, the cut is pushed inwards as far as the
+    /// separated piece still fits the usable tile area in its natural
+    /// orientation. Cuts that do not separate the area (e.g. in the middle of
+    /// a turnout), that would cross another track at an angle, or that would
+    /// leave small remnants or thin webs are skipped. Rings (e.g. an oval) are
+    /// opened first at a straight spot.
+    /// </remarks>
     public static class TrassenSegmentierer
     {
+        // Spacing of the candidate cut positions along the centre lines (mm).
         private const double StationsAbstand = 5.0;
+
+        // Coarse scan uses every n-th station, then refines in single steps.
         private const int GrobSchritt = 4;
+
+        // Width of the thin rectangle subtracted to perform a cut (mm).
         private const double Schnittbreite = 0.02;
 
+        // A candidate cut position on a centre line.
         private sealed class Station
         {
-            public PointD P;
-            public PointD T;
-            public int Linie;
-            public int Index;
+            public PointD P;   // point on the centre line
+            public PointD T;   // unit tangent (track direction)
+            public int Linie;  // index of the centre line
+            public int Index;  // position along that line
         }
 
+        // A centre line resampled into stations.
         private sealed class Linie
         {
             public List<Station> Stationen = new();
             public bool Geschlossen;
         }
 
+        // A part still waiting to be cut, with the stations that lie inside it.
         private sealed class Arbeitsteil
         {
             public PathsD Form = new();
@@ -44,6 +54,7 @@ namespace DxfSegmenter.Core.Segmentierung
             public RectD Box;
         }
 
+        // Parameters and lookup structures shared during one run.
         private sealed class Kontext
         {
             public double NutzBreite, NutzHoehe, MaxLaenge, Diagonale, Reichweite, MinRest, MaxStegVerlust;
@@ -54,18 +65,28 @@ namespace DxfSegmenter.Core.Segmentierung
                 Passpruefung.PasstAusgerichtet(form, NutzBreite, NutzHoehe, MaxLaenge, out winkel);
         }
 
+        // Outcome of a trial cut: Ok = usable; NichtGetrennt = did not separate
+        // the part; Ungueltig = geometrically impossible; ZuGross = separated
+        // piece too large; Splitter = would create a remnant or thin web.
         private enum Ergebnis { Ok, NichtGetrennt, Ungueltig, ZuGross, Splitter }
 
         private sealed class Schnitt
         {
             public Ergebnis Status;
-            public PathD Rechteck = new();
-            public double Flaeche;
+            public PathD Rechteck = new();  // thin rectangle that performs the cut
+            public double Flaeche;          // area of the separated piece
         }
 
         // ---------------------------------------------------------
-        // EINSTIEG
+        // ENTRY POINT
         // ---------------------------------------------------------
+
+        /// <summary>
+        /// Segments all areas of the network. Segments are numbered in the
+        /// order they are cut, which follows the track. Parts that cannot be
+        /// cut small enough are returned with <see cref="Segment.ZuGross"/> set
+        /// and reported in <paramref name="hinweise"/>.
+        /// </summary>
         public static List<Segment> Segmentiere(
             TrassenNetz netz,
             SegmenterSettings settings,
@@ -140,8 +161,8 @@ namespace DxfSegmenter.Core.Segmentierung
                         continue;
                     }
 
-                    // Kleinere Teile zuerst bearbeiten; das abgetrennte
-                    // Stück erhält damit die nächste Nummer.
+                    // Process smaller parts first (stack = LIFO); the piece just
+                    // cut off therefore gets the next number.
                     foreach (var r in rest.OrderByDescending(r => Geo.Area(r.Form)))
                         stapel.Push(r);
                 }
@@ -174,7 +195,7 @@ namespace DxfSegmenter.Core.Segmentierung
             Geo.Inside(form, p);
 
         // ---------------------------------------------------------
-        // MITTELLINIEN IN GLEICHMÄSSIGE STATIONEN UMRECHNEN
+        // RESAMPLE THE CENTRE LINES INTO EVENLY SPACED STATIONS
         // ---------------------------------------------------------
         private static List<Linie> BaueLinien(List<TrassenMittellinie> mittellinien)
         {
@@ -223,14 +244,18 @@ namespace DxfSegmenter.Core.Segmentierung
         }
 
         // ---------------------------------------------------------
-        // EINEN SCHNITT AUSFÜHREN
+        // PERFORM ONE CUT
+        //
+        // Tries all ends of the part and takes the largest piece that
+        // fits. Falls back to opening a ring or halving the part;
+        // returns null if nothing works.
         // ---------------------------------------------------------
         private static List<Arbeitsteil>? Teile(Arbeitsteil teil, Kontext ctx, ref PointD? letzterSchnitt)
         {
             var enden = FindeEnden(teil, ctx);
 
-            // Bevorzugt dort weitermachen, wo zuletzt geschnitten wurde,
-            // damit die Nummern dem Gleisverlauf folgen.
+            // Prefer to continue where the last cut was made so that the
+            // numbering follows the track.
             if (letzterSchnitt.HasValue)
             {
                 var ls = letzterSchnitt.Value;
@@ -295,7 +320,7 @@ namespace DxfSegmenter.Core.Segmentierung
                         runs.Add(new List<Station> { s });
                 }
 
-                // Geschlossene Linie: Lauf über den Anfang hinweg verbinden.
+                // Closed line: join the run across the start of the line.
                 if (linie.Geschlossen && runs.Count > 1 &&
                     runs[0][0].Index == 0 &&
                     runs[^1][^1].Index == linie.Stationen.Count - 1)
@@ -309,7 +334,9 @@ namespace DxfSegmenter.Core.Segmentierung
 
                 foreach (var run in runs.Where(r => r.Count >= 2))
                 {
-                    // Ein echtes Ende liegt am Rand des Teils.
+                    // A genuine end lies at the boundary of the part: a point
+                    // 8 mm beyond it is outside. Ends inside the part (a
+                    // diverging track starting in a turnout) are ignored.
                     var a = run[0];
                     if (!Geo.Inside(teil.Form, a.P.Sub(a.T.Mul(8.0))))
                         enden.Add((run, 1));
@@ -324,7 +351,7 @@ namespace DxfSegmenter.Core.Segmentierung
                 }
             }
 
-            // Doppelte Enden (beide Randlinien derselben Trasse) entfernen.
+            // Remove duplicate ends (both edges of one roadbed yield the same centre line).
             var eindeutig = new List<(List<Station>, int)>();
             foreach (var e in enden)
             {
@@ -336,10 +363,11 @@ namespace DxfSegmenter.Core.Segmentierung
         }
 
         // ---------------------------------------------------------
-        // VON EINEM ENDE AUS DEN WEITESTEN GÜLTIGEN SCHNITT SUCHEN
+        // FROM ONE END, FIND THE FURTHEST VALID CUT
         //
-        // Gerechnet wird auf einem lokalen Ausschnitt um das Ende;
-        // ein passendes Stück kann nicht darüber hinausreichen.
+        // Works on a local window around the end (tile diagonal plus
+        // a margin): a piece that fits a tile cannot extend beyond
+        // it, and small polygons keep the boolean operations fast.
         // ---------------------------------------------------------
         private static Schnitt? ScanneEnde(Arbeitsteil teil, List<Station> run, int richtung, Kontext ctx, out PointD ort)
         {
@@ -373,8 +401,8 @@ namespace DxfSegmenter.Core.Segmentierung
                 }
             }
 
-            // Zwischen letztem gültigen und erstem zu großen Schnitt
-            // in Einzelschritten verfeinern.
+            // Refine in single steps between the last valid and the first
+            // too-large cut of the coarse scan.
             int von = gutK < 0 ? 1 : gutK + 1;
             int bis = schlechtK > 0 ? schlechtK - 1 : Math.Min(maxK, gutK + GrobSchritt - 1);
 
@@ -427,8 +455,8 @@ namespace DxfSegmenter.Core.Segmentierung
             if (stueck == null)
                 return new Schnitt { Status = Ergebnis.Ungueltig };
 
-            // Liegt der Punkt hinter dem Schnitt noch im selben Stück,
-            // hat der Schnitt die Fläche nicht getrennt.
+            // If the point just beyond the cut is still in the same piece,
+            // the cut did not separate the area.
             PointD dahinter = st.P.Add(st.T.Mul(richtung * 3.0));
             if (!Geo.Inside(lokal, dahinter) || Geo.Inside(stueck, dahinter))
                 return new Schnitt { Status = Ergebnis.NichtGetrennt };
@@ -439,7 +467,8 @@ namespace DxfSegmenter.Core.Segmentierung
                 return new Schnitt { Status = Ergebnis.ZuGross };
             }
 
-            // Keine kleinen Reststücke und keine dünnen Stege erzeugen.
+            // Do not create small remnants or thin webs. Parts touching the
+            // window border are incomplete and therefore large enough.
             foreach (var t in teile)
             {
                 if (ReferenceEquals(t, stueck) || BeruehrtRand(Clipper.GetBounds(t), box))
@@ -461,10 +490,10 @@ namespace DxfSegmenter.Core.Segmentierung
         }
 
         // ---------------------------------------------------------
-        // SCHNITT KREUZT EIN ANDERES GLEIS SCHRÄG?
+        // DOES THE CUT CROSS ANOTHER TRACK AT AN ANGLE?
         //
-        // Parallele Nachbargleise (Bahnhof) dürfen mitgeschnitten
-        // werden; schräg einmündende Gleise ergäben spitze Keile.
+        // Parallel neighbouring tracks (station) may be cut along;
+        // tracks joining at an angle would produce sharp wedges.
         // ---------------------------------------------------------
         private static bool KreuztSchraeg(Station st, PointD n, double d1, double d2, Kontext ctx)
         {
@@ -484,10 +513,11 @@ namespace DxfSegmenter.Core.Segmentierung
         }
 
         // ---------------------------------------------------------
-        // DÜNNE STEGE ERKENNEN (morphologisches Öffnen)
+        // DETECT THIN WEBS (morphological opening)
         //
-        // Stege schmaler als 2 * StegRadius verschwinden beim
-        // Verkleinern und kehren beim Vergrößern nicht zurück.
+        // Webs narrower than 2 * StegRadius vanish when the shape is
+        // shrunk and do not come back when it is grown again; the
+        // lost area reveals them.
         // ---------------------------------------------------------
         private const double StegRadius = 3.0;
 
@@ -504,7 +534,7 @@ namespace DxfSegmenter.Core.Segmentierung
             b.top <= box.top + 0.5 || b.bottom >= box.bottom - 0.5;
 
         // ---------------------------------------------------------
-        // SCHNITT AUF DAS GANZE TEIL ANWENDEN
+        // APPLY A CUT TO THE WHOLE PART
         // ---------------------------------------------------------
         private static List<Arbeitsteil> Anwenden(Arbeitsteil teil, PathD rechteck)
         {
@@ -520,8 +550,9 @@ namespace DxfSegmenter.Core.Segmentierung
             if (ergebnis.Count == 0)
                 return ergebnis;
 
-            // Stationen verteilen: kleine Teile prüfen, der Rest
-            // gehört zum größten Teil.
+            // Distribute the stations: test the small parts only, everything
+            // else belongs to the largest part (saves point-in-polygon tests
+            // against the big remainder).
             foreach (var s in teil.Stationen)
             {
                 bool zugeordnet = false;
@@ -559,7 +590,7 @@ namespace DxfSegmenter.Core.Segmentierung
         }
 
         // ---------------------------------------------------------
-        // RING ÖFFNEN (z. B. Oval): an einer möglichst geraden Stelle
+        // OPEN A RING (e.g. an oval) at the straightest possible spot
         // ---------------------------------------------------------
         private static List<Arbeitsteil>? Oeffne(Arbeitsteil teil, Kontext ctx)
         {
@@ -595,7 +626,7 @@ namespace DxfSegmenter.Core.Segmentierung
         }
 
         // ---------------------------------------------------------
-        // NOTLÖSUNG: in der Mitte teilen
+        // FALLBACK: split the part near its centre
         // ---------------------------------------------------------
         private static List<Arbeitsteil>? Halbiere(Arbeitsteil teil, Kontext ctx)
         {

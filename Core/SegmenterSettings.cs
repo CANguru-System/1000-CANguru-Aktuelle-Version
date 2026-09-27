@@ -4,71 +4,115 @@ using System.Text.Json;
 
 namespace DxfSegmenter.Core
 {
-    // ---------------------------------------------------------
-    // EINSTELLUNGEN
-    //
-    // Alle Längen in Millimetern. Die Werte werden unter
-    // %AppData%\DxfSegmenter\einstellungen.json gespeichert.
-    // ---------------------------------------------------------
+    /// <summary>
+    /// All user-adjustable parameters of the segmenter.
+    /// </summary>
+    /// <remarks>
+    /// All lengths are in millimetres. The values are persisted as JSON in
+    /// %AppData%\DxfSegmenter\einstellungen.json and edited via the
+    /// settings dialog.
+    /// </remarks>
     public class SegmenterSettings
     {
-        // Bauraum des Lasercutters (eine Kachel).
+        // ---------------------------------------------------------
+        // TILE (laser cutter work area)
+        // ---------------------------------------------------------
+
+        /// <summary>Width of one tile, i.e. the laser cutter work area.</summary>
         public double KachelBreite { get; set; } = 410.0;
+
+        /// <summary>Height (depth) of one tile.</summary>
         public double KachelHoehe { get; set; } = 400.0;
 
-        // Freier Rand an den Kachelkanten.
+        /// <summary>Free margin along the tile edges.</summary>
         public double Randabstand { get; set; } = 5.0;
 
-        // Mindestabstand zwischen zwei Teilen auf einer Kachel.
+        /// <summary>Minimum gap between two parts on a tile.</summary>
         public double Teileabstand { get; set; } = 3.0;
 
-        // Größte Segmentlänge; 0 = durch die Kachel begrenzt.
+        /// <summary>Maximum segment length; 0 = limited by the tile only.</summary>
         public double MaxSegmentLaenge { get; set; } = 0.0;
 
-        // Trassenbreite; 0 = automatisch aus dem DXF ermitteln.
+        // ---------------------------------------------------------
+        // ROADBED (German: "Trasse")
+        // ---------------------------------------------------------
+
+        /// <summary>Roadbed width; 0 = detect automatically from the DXF.</summary>
         public double TrassenBreite { get; set; } = 0.0;
 
-        // Lücken zwischen benachbarten Trassen schließen.
+        /// <summary>Close small gaps between neighbouring roadbeds (e.g. parallel station tracks).</summary>
         public bool LueckenSchliessen { get; set; } = true;
+
+        /// <summary>Largest gap that is closed.</summary>
         public double MaxLuecke { get; set; } = 10.0;
 
-        // Überlappende Trassen nur bei passender Höhe vereinigen.
+        /// <summary>Merge overlapping roadbeds only if their heights match.</summary>
         public bool HoehenBeruecksichtigen { get; set; } = true;
+
+        /// <summary>Largest height difference of overlapping roadbeds that are still merged.</summary>
         public double HoehenToleranz { get; set; } = 10.0;
 
-        // Farben (AutoCAD-Farbindex) der WinTrack-Elemente.
+        // ---------------------------------------------------------
+        // DXF COLOURS (AutoCAD colour index) USED BY WINTRACK
+        // ---------------------------------------------------------
+
+        /// <summary>Colour of the roadbed edge lines.</summary>
         public int TrassenFarbe { get; set; } = 16;
+
+        /// <summary>Colour of the track outlines.</summary>
         public int GleisFarbe { get; set; } = 250;
+
+        /// <summary>Colour of the height markers (text + "T" symbol).</summary>
         public int HoehenFarbe { get; set; } = 230;
 
-        // Schwalbenschwanz-Doppelverbinder an den Stoßstellen.
-        // Länge quer zur Fuge (beide Hälften), Breite an der Taille
-        // (in der Fuge) und an den Enden.
+        // ---------------------------------------------------------
+        // DOVETAIL CONNECTORS AT THE JOINTS
+        // ---------------------------------------------------------
+
+        /// <summary>Create double-dovetail ("butterfly") connectors at all joints.</summary>
         public bool VerbinderErzeugen { get; set; } = true;
+
+        /// <summary>Total length across the joint (both halves).</summary>
         public double VerbinderLaenge { get; set; } = 40.0;
+
+        /// <summary>Width at the waist, which lies in the joint.</summary>
         public double VerbinderBreiteTaille { get; set; } = 12.0;
+
+        /// <summary>Width at both ends; must be larger than the waist.</summary>
         public double VerbinderBreiteEnde { get; set; } = 22.0;
 
-        // Das Verbinderstück wird ringsum um die Hälfte kleiner
-        // geschnitten; ggf. zusätzlich zur Schnittfugenkorrektur
-        // der Lasersoftware.
+        /// <summary>
+        /// Clearance: the connector piece is cut smaller by half this value on
+        /// every side, in addition to any kerf compensation of the laser software.
+        /// </summary>
         public double VerbinderSpiel { get; set; } = 0.1;
 
-        // Mindestens so viel Holz bleibt um die Aussparung stehen.
+        /// <summary>Minimum amount of wood that must remain around a connector pocket.</summary>
         public double VerbinderMindeststeg { get; set; } = 5.0;
 
-        // Export
+        // ---------------------------------------------------------
+        // EXPORT
+        // ---------------------------------------------------------
+
+        /// <summary>Engrave the segment numbers (layer GRAVUR).</summary>
         public bool NummernGravieren { get; set; } = true;
+
+        /// <summary>Maximum height of the engraved numbers.</summary>
         public double SchriftHoehe { get; set; } = 8.0;
+
+        /// <summary>Also export the tile frame (layer KACHEL, must not be cut).</summary>
         public bool KachelrahmenExportieren { get; set; } = false;
 
+        /// <summary>Usable tile width (tile width minus both margins).</summary>
         public double NutzBreite => KachelBreite - 2.0 * Randabstand;
+
+        /// <summary>Usable tile height (tile height minus both margins).</summary>
         public double NutzHoehe => KachelHoehe - 2.0 * Randabstand;
 
         public SegmenterSettings Clone() => (SegmenterSettings)MemberwiseClone();
 
         // ---------------------------------------------------------
-        // LADEN / SPEICHERN
+        // LOAD / SAVE
         // ---------------------------------------------------------
         private static string SettingsPath =>
             Path.Combine(
@@ -76,6 +120,7 @@ namespace DxfSegmenter.Core
                 "DxfSegmenter",
                 "einstellungen.json");
 
+        /// <summary>Loads the saved settings, or returns the defaults if none exist or the file is unreadable.</summary>
         public static SegmenterSettings Load()
         {
             try
@@ -97,6 +142,7 @@ namespace DxfSegmenter.Core
             return new SegmenterSettings();
         }
 
+        /// <summary>Saves the settings; failures are only logged, never thrown.</summary>
         public void Save()
         {
             try

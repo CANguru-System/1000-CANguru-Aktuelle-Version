@@ -4,61 +4,78 @@ using Clipper2Lib;
 
 namespace DxfSegmenter.Core.Trassen
 {
-    // ---------------------------------------------------------
-    // ERGEBNIS DER TRASSENERKENNUNG
-    // ---------------------------------------------------------
+    /// <summary>
+    /// Result of the roadbed detection (<see cref="TrassenErkennung"/>).
+    /// </summary>
+    /// <remarks>
+    /// German terms used throughout the code: "Trasse" = roadbed (the plywood
+    /// strip the track is mounted on), "Kette" = chain of edge lines,
+    /// "Stück" = short band piece, "Fläche" = merged roadbed area.
+    /// </remarks>
     public sealed class TrassenNetz
     {
-        // Ermittelte oder vorgegebene Trassenbreite (mm).
+        /// <summary>Detected or configured roadbed width (mm).</summary>
         public double Breite { get; set; }
 
+        /// <summary>Connected roadbed edge lines.</summary>
         public List<TrassenKette> Ketten { get; } = new();
 
+        /// <summary>Height markers read from the DXF.</summary>
         public List<HoehenMarke> Marken { get; } = new();
 
+        /// <summary>Short band pieces, the building blocks of the merged areas.</summary>
         public List<TrassenStueck> Stuecke { get; } = new();
 
+        /// <summary>Merged roadbed areas, one per height level / connected region.</summary>
         public List<TrassenFlaeche> Flaechen { get; } = new();
 
-        // Hinweise für den Benutzer (nicht zuordenbare Linien usw.).
+        /// <summary>Messages for the user (unassigned lines, suspicious heights, ...).</summary>
         public List<string> Hinweise { get; } = new();
     }
 
-    // ---------------------------------------------------------
-    // EINE ZUSAMMENHÄNGENDE TRASSENRANDLINIE
-    //
-    // Rand, Gegenrand und Mittellinie haben dieselbe Punktzahl;
-    // Punkt i des Randes entspricht Punkt i der Versatzlinien.
-    // Parameter u ist die Bogenlänge entlang des Randes.
-    // ---------------------------------------------------------
+    /// <summary>
+    /// One connected roadbed edge line ("chain") and the lines derived from it.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="Rand"/>, <see cref="Gegenrand"/> and <see cref="Mittellinie"/>
+    /// have the same number of points: point i of the edge corresponds to
+    /// point i of both offset lines. The parameter u used by all methods is
+    /// the arc length along <see cref="Rand"/>.
+    /// </remarks>
     public sealed class TrassenKette
     {
         public int Id { get; init; }
 
-        // Bei geschlossenen Ketten ist der letzte Punkt gleich dem ersten.
+        /// <summary>The edge line itself; for closed chains the last point equals the first.</summary>
         public PathD Rand { get; init; } = new();
 
         public bool Geschlossen { get; init; }
 
+        /// <summary>True if most of the chain is drawn dotted (hidden track).</summary>
         public bool Gepunktet { get; init; }
 
-        // +1: Trasse liegt links vom Rand, -1: rechts, 0: unbekannt.
+        /// <summary>Side of the roadbed: +1 = left of the edge, -1 = right, 0 = unknown.</summary>
         public int Seite { get; set; }
 
+        /// <summary>The edge offset by the full roadbed width (the opposite edge).</summary>
         public PathD Gegenrand { get; set; } = new();
 
+        /// <summary>The edge offset by half the roadbed width (the track centre line).</summary>
         public PathD Mittellinie { get; set; } = new();
 
+        /// <summary>Cumulative arc length at every point of <see cref="Rand"/>.</summary>
         public double[] Laenge { get; init; } = Array.Empty<double>();
 
         public double Gesamtlaenge => Laenge.Length > 0 ? Laenge[^1] : 0.0;
 
-        // Höhenstützstellen (u, Höhe), nach u sortiert.
+        /// <summary>Height samples (u, height in mm), sorted by u.</summary>
         public List<(double U, double Hoehe)> Hoehenprofil { get; } = new();
 
         // ---------------------------------------------------------
-        // POSITION AUF DER KETTE SUCHEN
+        // LOCATE A POSITION ON THE CHAIN
         // ---------------------------------------------------------
+
+        /// <summary>Segment index and fraction (0..1) for arc length u (binary search).</summary>
         public (int Index, double Frac) Locate(double u)
         {
             int n = Laenge.Length;
@@ -85,16 +102,18 @@ namespace DxfSegmenter.Core.Trassen
             return (lo, seg > 1e-12 ? (u - Laenge[lo]) / seg : 0.0);
         }
 
+        /// <summary>Interpolated point on any of the index-aligned lines (edge, offset, centre).</summary>
         public static PointD PointAt(PathD path, (int Index, double Frac) loc) =>
             Geo.Lerp(path[loc.Index], path[loc.Index + 1], loc.Frac);
 
+        /// <summary>Unit tangent of the edge line at arc length u.</summary>
         public PointD TangentAt(double u)
         {
             var loc = Locate(u);
             return Rand[loc.Index + 1].Sub(Rand[loc.Index]).Unit();
         }
 
-        // Teilstück einer Linie zwischen u0 und u1.
+        /// <summary>Section of one of the index-aligned lines between arc lengths u0 and u1.</summary>
         public PathD SubPath(PathD path, double u0, double u1)
         {
             var a = Locate(u0);
@@ -112,8 +131,14 @@ namespace DxfSegmenter.Core.Trassen
         }
 
         // ---------------------------------------------------------
-        // HÖHE AN STELLE u (NaN = unbekannt)
+        // HEIGHT AT POSITION u (NaN = unknown)
         // ---------------------------------------------------------
+
+        /// <summary>
+        /// Linearly interpolated height at arc length u. Open chains keep the
+        /// first/last value beyond the samples; closed chains interpolate
+        /// across the start point.
+        /// </summary>
         public double HoeheBei(double u)
         {
             var profil = Hoehenprofil;
@@ -129,7 +154,7 @@ namespace DxfSegmenter.Core.Trassen
                 if (!Geschlossen)
                     return u <= profil[0].U ? profil[0].Hoehe : profil[^1].Hoehe;
 
-                // Über den Anfang der geschlossenen Kette interpolieren.
+                // Interpolate across the start of the closed chain.
                 double span = Gesamtlaenge - profil[^1].U + profil[0].U;
                 double pos = u >= profil[^1].U ? u - profil[^1].U : u + Gesamtlaenge - profil[^1].U;
                 double t = span > 1e-9 ? pos / span : 0.0;
@@ -150,31 +175,37 @@ namespace DxfSegmenter.Core.Trassen
         }
     }
 
-    // ---------------------------------------------------------
-    // HÖHENMARKE AUS DEM DXF
-    // ---------------------------------------------------------
+    /// <summary>A height marker from the DXF (numeric text plus "T" symbol).</summary>
     public sealed class HoehenMarke
     {
+        /// <summary>Anchor point of the marker (tip of the "T" stem, or the text position).</summary>
         public PointD Position { get; init; }
 
+        /// <summary>Height in mm.</summary>
         public double Hoehe { get; init; }
 
+        /// <summary>True if the marker could be assigned to a track.</summary>
         public bool Zugeordnet { get; set; }
     }
 
-    // ---------------------------------------------------------
-    // KURZES STÜCK EINES TRASSENBANDES (Baustein der Vereinigung)
-    // ---------------------------------------------------------
+    /// <summary>
+    /// A short piece (about 100 mm) of one roadbed band. Pieces are the units
+    /// that are merged into areas, which allows height-aware merging.
+    /// </summary>
     public sealed class TrassenStueck
     {
         public int Id { get; init; }
 
+        /// <summary>Chain this piece belongs to.</summary>
         public int KetteId { get; init; }
 
+        /// <summary>Position of the piece along its chain.</summary>
         public int Index { get; init; }
 
+        /// <summary>Band outline (edge section + reversed opposite edge), counter-clockwise.</summary>
         public PathD Polygon { get; init; } = new();
 
+        /// <summary>Centre line section of this piece.</summary>
         public PathD Mitte { get; init; } = new();
 
         public RectD Box { get; init; }
@@ -183,29 +214,28 @@ namespace DxfSegmenter.Core.Trassen
 
         public double HoeheMax { get; init; } = double.NaN;
 
+        /// <summary>Area the piece was assigned to (-1 = not yet assigned).</summary>
         public int FlaecheId { get; set; } = -1;
     }
 
-    // ---------------------------------------------------------
-    // MITTELLINIE INNERHALB EINER FLÄCHE
-    // ---------------------------------------------------------
+    /// <summary>A continuous centre line section inside one area.</summary>
     public sealed class TrassenMittellinie
     {
         public PathD Punkte { get; init; } = new();
 
+        /// <summary>True if the line forms a complete loop (e.g. an oval).</summary>
         public bool Geschlossen { get; init; }
     }
 
-    // ---------------------------------------------------------
-    // ZUSAMMENHÄNGENDE TRASSENFLÄCHE AUF EINER HÖHENLAGE
-    // ---------------------------------------------------------
+    /// <summary>A merged roadbed area on one height level.</summary>
     public sealed class TrassenFlaeche
     {
         public int Id { get; init; }
 
-        // Einzelteile: jeweils Außenkontur + Löcher.
+        /// <summary>Separate parts, each an outer contour plus holes.</summary>
         public List<PathsD> Teile { get; } = new();
 
+        /// <summary>Centre lines running through this area; cuts are placed perpendicular to them.</summary>
         public List<TrassenMittellinie> Mittellinien { get; } = new();
 
         public double HoeheMin { get; set; } = double.NaN;

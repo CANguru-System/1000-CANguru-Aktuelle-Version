@@ -8,7 +8,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>Resources\DxfSegmenter.ico</ApplicationIcon>
 
-    <!-- Programmangaben; erscheinen im Info-Fenster und in den Dateieigenschaften. -->
+    <!-- Program information; shown in the About dialog and in the file properties.
+         Description is German because it is displayed in the (German) UI. -->
     <Product>DXF Segmenter</Product>
     <Description>Zerlegt Modellbahn-Trassen aus WinTrack-DXF in lasergerechte Kacheln.</Description>
     <Company>CANguru</Company>
@@ -17,7 +18,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Fenstersymbol; Resources\IconErzeugen.cs.txt erzeugt die Datei neu. -->
+    <!-- Window icon; Resources\IconErzeugen.cs.txt regenerates the file. -->
     <EmbeddedResource Include="Resources\DxfSegmenter.ico" LogicalName="DxfSegmenter.ico" />
   </ItemGroup>
 

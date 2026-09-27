@@ -4,14 +4,15 @@ using Clipper2Lib;
 
 namespace DxfSegmenter.Core.Export
 {
-    // ---------------------------------------------------------
-    // EINFACHE STRICHSCHRIFT FÜR ZIFFERN
-    //
-    // Laserprogramme übernehmen DXF-TEXT oft nicht zuverlässig.
-    // Die Segmentnummern werden deshalb als offene Linienzüge
-    // (Sieben-Segment-Stil) zum Gravieren ausgegeben.
-    // Zeichenzelle: Breite 0,6, Höhe 1,0, Vorschub 0,9.
-    // ---------------------------------------------------------
+    /// <summary>
+    /// Simple single-stroke font for digits.
+    /// </summary>
+    /// <remarks>
+    /// Laser software often does not import DXF TEXT entities reliably, so
+    /// the segment numbers are written as open polylines in a seven-segment
+    /// style for engraving. Character cell: width 0.6, height 1.0,
+    /// advance 0.9 (multiplied by the text height).
+    /// </remarks>
     public static class Strichschrift
     {
         private const double Breite = 0.6;
@@ -35,7 +36,7 @@ namespace DxfSegmenter.Core.Export
         public static double TextBreite(string text, double hoehe) =>
             text.Length == 0 ? 0 : ((text.Length - 1) * Vorschub + Breite) * hoehe;
 
-        // Linienzüge für den Text, zentriert um "mitte", gedreht um winkelGrad.
+        /// <summary>Polylines for the text, centred on <paramref name="mitte"/> and rotated by <paramref name="winkelGrad"/>.</summary>
         public static List<PathD> Erzeuge(string text, PointD mitte, double hoehe, double winkelGrad = 0.0)
         {
             var result = new List<PathD>();

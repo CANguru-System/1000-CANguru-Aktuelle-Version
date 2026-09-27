@@ -1,6 +1,6 @@
-# Build-Ausgaben
+# Build output
 bin/
 obj/
 
-# Visual Studio (Einstellungen, Suchindizes, Copilot-Verläufe)
+# Visual Studio (user settings, search indexes, Copilot history)
 .vs/
