@@ -9,7 +9,6 @@ using System.Windows.Forms;
 using DxfSegmenter.Core;
 using DxfSegmenter.Core.Anordnung;
 using DxfSegmenter.Core.Export;
-using DxfSegmenter.Core.Geometry;
 using DxfSegmenter.Core.Segmentierung;
 using DxfSegmenter.Core.Trassen;
 
@@ -75,7 +74,6 @@ namespace DxfSegmenter
 
                 trackView1.SetModel(_model);
                 kachelView1.SetSegmente(_segmente);
-                geradeGleiseToolStripMenuItem.Checked = false;
 
                 Text = $"DXF Segmenter – {Path.GetFileName(dlg.FileName)}";
                 ErkenneTrassen();
@@ -314,19 +312,10 @@ namespace DxfSegmenter
             trackView1.Invalidate();
         }
 
-        private void geradeGleiseToolStripMenuItem_CheckedChanged(object? sender, EventArgs e)
+        private void infoToolStripMenuItem_Click(object? sender, EventArgs e)
         {
-            if (_model == null || !geradeGleiseToolStripMenuItem.Checked)
-            {
-                trackView1.ShowStraightTracks(null);
-                return;
-            }
-
-            var gleisLinien = _model.Lines.Where(l => _model.ColorOf(l) == _settings.GleisFarbe);
-            var tracks = new TrackRecognizer().RecognizeStraightTracks(gleisLinien);
-
-            trackView1.ShowStraightTracks(tracks);
-            statusLabel.Text = $"Gerade Gleisstücke erkannt: {tracks.Count}";
+            using var dlg = new InfoDialog();
+            dlg.ShowDialog(this);
         }
 
         private void hinweiseToolStripMenuItem_Click(object? sender, EventArgs e)
@@ -374,7 +363,6 @@ namespace DxfSegmenter
             anordnenToolStripMenuItem.Enabled = frei && _segmente.Count > 0;
             exportKachelnToolStripMenuItem.Enabled = frei && _segmente.Count > 0;
             exportMontageplanToolStripMenuItem.Enabled = frei && _segmente.Count > 0;
-            geradeGleiseToolStripMenuItem.Enabled = _model != null;
         }
     }
 }

@@ -7,7 +7,6 @@ using System.Linq;
 using System.Windows.Forms;
 using Clipper2Lib;
 using DxfSegmenter.Core;
-using DxfSegmenter.Core.Geometry;
 using DxfSegmenter.Core.Segmentierung;
 using DxfSegmenter.Core.Trassen;
 using DxfSegmenter.Rendering;
@@ -27,7 +26,6 @@ namespace DxfSegmenter
         private TrackModel? _model;
         private TrassenNetz? _netz;
         private List<Segment> _segmente = new();
-        private List<StraightTrack> _straightTracks = new();
 
         public event EventHandler<Segment?>? SegmentGewaehlt;
 
@@ -72,7 +70,6 @@ namespace DxfSegmenter
             _model = model;
             _netz = null;
             _segmente = new List<Segment>();
-            _straightTracks = new List<StraightTrack>();
             AusgewaehltesSegment = null;
             FitToWindow();
         }
@@ -91,13 +88,6 @@ namespace DxfSegmenter
         public void Waehle(Segment? segment)
         {
             AusgewaehltesSegment = segment;
-            Invalidate();
-        }
-
-        // Experimentelle Anzeige erkannter gerader Gleisstücke.
-        public void ShowStraightTracks(IEnumerable<StraightTrack>? tracks)
-        {
-            _straightTracks = tracks?.ToList() ?? new List<StraightTrack>();
             Invalidate();
         }
 
@@ -142,8 +132,6 @@ namespace DxfSegmenter
 
             if (ShowHoehen && _netz != null)
                 DrawHoehenmarken(e.Graphics);
-
-            DrawStraightTracks(e.Graphics);
 
             if (ShowSegmente && _segmente.Count > 0)
                 DrawSegmentNummern(e.Graphics);
@@ -284,17 +272,6 @@ namespace DxfSegmenter
                 var p = WorldToScreen(marke.Position);
                 graphics.FillEllipse(marke.Zugeordnet ? Brushes.SeaGreen : Brushes.Red, p.X - 3, p.Y - 3, 6, 6);
             }
-        }
-
-        private void DrawStraightTracks(Graphics graphics)
-        {
-            if (_straightTracks.Count == 0)
-                return;
-
-            using var pen = new Pen(Color.Orange, 2.5f);
-
-            foreach (var t in _straightTracks)
-                graphics.DrawLine(pen, WorldToScreen(t.Start.X, t.Start.Y), WorldToScreen(t.End.X, t.End.Y));
         }
 
         private void DrawViewerInformation(Graphics graphics)

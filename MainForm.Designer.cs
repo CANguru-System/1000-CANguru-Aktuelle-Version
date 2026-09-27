@@ -25,8 +25,9 @@ namespace DxfSegmenter
         private ToolStripMenuItem mittellinienToolStripMenuItem;
         private ToolStripMenuItem hoehenToolStripMenuItem;
         private ToolStripSeparator ansichtSeparator1;
-        private ToolStripMenuItem geradeGleiseToolStripMenuItem;
         private ToolStripMenuItem hinweiseToolStripMenuItem;
+
+        private ToolStripMenuItem infoToolStripMenuItem;
 
         private TabControl tabControl1;
         private TabPage tabPlan;
@@ -66,8 +67,8 @@ namespace DxfSegmenter
             mittellinienToolStripMenuItem = new ToolStripMenuItem();
             hoehenToolStripMenuItem = new ToolStripMenuItem();
             ansichtSeparator1 = new ToolStripSeparator();
-            geradeGleiseToolStripMenuItem = new ToolStripMenuItem();
             hinweiseToolStripMenuItem = new ToolStripMenuItem();
+            infoToolStripMenuItem = new ToolStripMenuItem();
             tabControl1 = new TabControl();
             tabPlan = new TabPage();
             trackView1 = new TrackView();
@@ -85,7 +86,7 @@ namespace DxfSegmenter
             //
             // menuStrip1
             //
-            menuStrip1.Items.AddRange(new ToolStripItem[] { dateiToolStripMenuItem, segmentierungToolStripMenuItem, ansichtToolStripMenuItem });
+            menuStrip1.Items.AddRange(new ToolStripItem[] { dateiToolStripMenuItem, segmentierungToolStripMenuItem, ansichtToolStripMenuItem, infoToolStripMenuItem });
             menuStrip1.Location = new Point(0, 0);
             menuStrip1.Name = "menuStrip1";
             menuStrip1.Size = new Size(1200, 24);
@@ -151,7 +152,7 @@ namespace DxfSegmenter
             //
             // ansichtToolStripMenuItem
             //
-            ansichtToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { trassenflaecheToolStripMenuItem, segmenteToolStripMenuItem, mittellinienToolStripMenuItem, hoehenToolStripMenuItem, ansichtSeparator1, geradeGleiseToolStripMenuItem, hinweiseToolStripMenuItem });
+            ansichtToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { trassenflaecheToolStripMenuItem, segmenteToolStripMenuItem, mittellinienToolStripMenuItem, hoehenToolStripMenuItem, ansichtSeparator1, hinweiseToolStripMenuItem });
             ansichtToolStripMenuItem.Name = "ansichtToolStripMenuItem";
             ansichtToolStripMenuItem.Text = "A&nsicht";
             //
@@ -186,18 +187,17 @@ namespace DxfSegmenter
             hoehenToolStripMenuItem.Text = "&Höhenmarken";
             hoehenToolStripMenuItem.CheckedChanged += ansichtOption_CheckedChanged;
             //
-            // geradeGleiseToolStripMenuItem
-            //
-            geradeGleiseToolStripMenuItem.Name = "geradeGleiseToolStripMenuItem";
-            geradeGleiseToolStripMenuItem.CheckOnClick = true;
-            geradeGleiseToolStripMenuItem.Text = "&Gerade Gleise erkennen (experimentell)";
-            geradeGleiseToolStripMenuItem.CheckedChanged += geradeGleiseToolStripMenuItem_CheckedChanged;
-            //
             // hinweiseToolStripMenuItem
             //
             hinweiseToolStripMenuItem.Name = "hinweiseToolStripMenuItem";
             hinweiseToolStripMenuItem.Text = "H&inweise anzeigen …";
             hinweiseToolStripMenuItem.Click += hinweiseToolStripMenuItem_Click;
+            //
+            // infoToolStripMenuItem
+            //
+            infoToolStripMenuItem.Name = "infoToolStripMenuItem";
+            infoToolStripMenuItem.Text = "&Info";
+            infoToolStripMenuItem.Click += infoToolStripMenuItem_Click;
             //
             // tabControl1
             //

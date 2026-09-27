@@ -7,6 +7,13 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>Resources\DxfSegmenter.ico</ApplicationIcon>
+
+    <!-- Programmangaben; erscheinen im Info-Fenster und in den Dateieigenschaften. -->
+    <Product>DXF Segmenter</Product>
+    <Description>Zerlegt Modellbahn-Trassen aus WinTrack-DXF in lasergerechte Kacheln.</Description>
+    <Company>CANguru</Company>
+    <Copyright>© 2026 CANguru</Copyright>
+    <Version>1.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
