@@ -36,6 +36,12 @@ namespace DxfSegmenter
         {
             InitializeComponent();
 
+            using (var icon = typeof(MainForm).Assembly.GetManifestResourceStream("DxfSegmenter.ico"))
+            {
+                if (icon != null)
+                    Icon = new Icon(icon);
+            }
+
             trackView1.Settings = _settings;
             kachelView1.Settings = _settings;
 

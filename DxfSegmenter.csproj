@@ -6,7 +6,13 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>Resources\DxfSegmenter.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Fenstersymbol; Resources\IconErzeugen.cs.txt erzeugt die Datei neu. -->
+    <EmbeddedResource Include="Resources\DxfSegmenter.ico" LogicalName="DxfSegmenter.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Clipper2" Version="2.0.0" />
