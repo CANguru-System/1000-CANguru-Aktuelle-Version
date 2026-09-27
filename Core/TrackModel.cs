@@ -1,20 +1,14 @@
-﻿using IxMilia.Dxf;
-using IxMilia.Dxf.Entities;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Drawing;
+using IxMilia.Dxf;
+using IxMilia.Dxf.Entities;
 
 namespace DxfSegmenter.Core
 {
-    public class Trasse
-    {
-        public DxfLwPolyline Left { get; set; }
-        public DxfLwPolyline Right { get; set; }
-    }
-
     public class TrackModel
     {
+        public string FileName { get; set; } = string.Empty;
+
         // ---------------------------------------------------------
         // ROHGEOMETRIE AUS DEM DXF
         // ---------------------------------------------------------
@@ -22,80 +16,87 @@ namespace DxfSegmenter.Core
 
         public List<DxfArc> Arcs { get; set; } = new();
 
-        // ---------------------------------------------------------
-        // REKONSTRUIERTE POLYLINIEN
-        // ---------------------------------------------------------
+        public List<DxfText> Texts { get; set; } = new();
+
+        // Im DXF bereits vorhandene (LW)POLYLINE-Objekte.
         public List<DxfLwPolyline> Polylines { get; set; } = new();
 
-        public List<List<DxfLwPolyline>> Tracks { get; set; } = new();
-
-        public List<Trasse> Trassen { get; set; } = new();
-
-        public TileManager TileManager { get; set; }
-
-        public int SegmentIndex { get; set; }
-
-        public float OffsetX { get; set; }
-
-        public float OffsetY { get; set; }
-
-        public RectangleF HandleBounds { get; set; }
+        // Layerfarben für Objekte mit Farbe "VONLAYER".
+        public Dictionary<string, int> LayerColors { get; } =
+            new(StringComparer.OrdinalIgnoreCase);
 
         // ---------------------------------------------------------
-        // TRASSEN-LINIEN ALS LISTEN VON POINTF
+        // WIRKSAME FARBE (AutoCAD-Farbindex)
         // ---------------------------------------------------------
-        public (List<PointF> left, List<PointF> right) GetTrassenLines()
+        public int ColorOf(DxfEntity entity)
         {
-            var left = new List<PointF>();
-            var right = new List<PointF>();
+            int raw = entity.Color.RawValue;
 
-            if (Trassen.Count == 0)
-                return (left, right);
+            // 0 = VONBLOCK, 256 = VONLAYER
+            if (raw == 0 || raw == 256)
+            {
+                return LayerColors.TryGetValue(entity.Layer ?? string.Empty, out int layerColor)
+                    ? Math.Abs(layerColor)
+                    : 7;
+            }
 
-            var trasse = Trassen[0];
+            return Math.Abs(raw);
+        }
 
-            foreach (var v in trasse.Left.Vertices)
-                left.Add(new PointF((float)v.X, (float)v.Y));
+        // ---------------------------------------------------------
+        // VERDECKTE (GESTRICHELTE / GEPUNKTETE) OBJEKTE
+        // ---------------------------------------------------------
+        public static bool IsDotted(DxfEntity entity)
+        {
+            string name = entity.LineTypeName ?? string.Empty;
 
-            foreach (var v in trasse.Right.Vertices)
-                right.Add(new PointF((float)v.X, (float)v.Y));
-
-            return (left, right);
+            return name.Length > 0 &&
+                   !name.Equals("CONTINUOUS", StringComparison.OrdinalIgnoreCase) &&
+                   !name.Equals("BYLAYER", StringComparison.OrdinalIgnoreCase) &&
+                   !name.Equals("BYBLOCK", StringComparison.OrdinalIgnoreCase);
         }
 
         // ---------------------------------------------------------
         // GESAMT-BOUNDING-BOX
         // ---------------------------------------------------------
-        public (double minX, double minY, double maxX, double maxY) GetBounds()
+        public bool TryGetBounds(out double minX, out double minY, out double maxX, out double maxY)
         {
-            double minX = double.MaxValue;
-            double minY = double.MaxValue;
-            double maxX = double.MinValue;
-            double maxY = double.MinValue;
+            double x0 = double.MaxValue, y0 = double.MaxValue;
+            double x1 = double.MinValue, y1 = double.MinValue;
+            bool found = false;
+
+            void Include(double x, double y)
+            {
+                x0 = Math.Min(x0, x);
+                y0 = Math.Min(y0, y);
+                x1 = Math.Max(x1, x);
+                y1 = Math.Max(y1, y);
+                found = true;
+            }
+
+            foreach (var line in Lines)
+            {
+                Include(line.P1.X, line.P1.Y);
+                Include(line.P2.X, line.P2.Y);
+            }
+
+            foreach (var arc in Arcs)
+            {
+                foreach (var p in DxfGeometry.TessellateArc(arc, 1.0))
+                    Include(p.x, p.y);
+            }
 
             foreach (var poly in Polylines)
             {
                 foreach (var v in poly.Vertices)
-                {
-                    if (v.X < minX) minX = v.X;
-                    if (v.Y < minY) minY = v.Y;
-                    if (v.X > maxX) maxX = v.X;
-                    if (v.Y > maxY) maxY = v.Y;
-                }
+                    Include(v.X, v.Y);
             }
 
-            if (TileManager != null)
-            {
-                foreach (var tile in TileManager.Tiles)
-                {
-                    if (tile.X < minX) minX = tile.X;
-                    if (tile.Y < minY) minY = tile.Y;
-                    if (tile.X + tile.Width > maxX) maxX = tile.X + tile.Width;
-                    if (tile.Y + tile.Height > maxY) maxY = tile.Y + tile.Height;
-                }
-            }
-
-            return (minX, minY, maxX, maxY);
+            minX = x0;
+            minY = y0;
+            maxX = x1;
+            maxY = y1;
+            return found;
         }
     }
 }

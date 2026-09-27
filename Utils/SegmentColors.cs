@@ -1,28 +1,33 @@
-﻿using System.Drawing;
+using System.Drawing;
 
 namespace DxfSegmenter.Utils
 {
     public static class SegmentColors
     {
-        private static readonly byte[] aciPalette =
+        // Gut unterscheidbare, helle Füllfarben für die Anzeige.
+        private static readonly Color[] displayPalette =
         {
-            1,  // Rot
-            3,  // Grün
-            5,  // Blau
-            2,  // Gelb
-            6,  // Magenta
-            4,  // Cyan
-            7,  // Weiß
-            8,  // Grau
-            9,  // Hellblau
-            10, // Hellgrün
-            11, // Hellrot
-            12  // Orange
+            Color.FromArgb(141, 211, 199),
+            Color.FromArgb(255, 237, 111),
+            Color.FromArgb(190, 186, 218),
+            Color.FromArgb(251, 128, 114),
+            Color.FromArgb(128, 177, 211),
+            Color.FromArgb(253, 180, 98),
+            Color.FromArgb(179, 222, 105),
+            Color.FromArgb(252, 205, 229),
+            Color.FromArgb(188, 128, 189),
+            Color.FromArgb(204, 235, 197),
+            Color.FromArgb(217, 217, 217),
+            Color.FromArgb(255, 255, 179)
         };
 
-        public static byte Get(int index)
+        // Füllfarbe der Schwalbenschwanz-Verbinder.
+        public static Color Verbinder { get; } = Color.FromArgb(220, 160, 110, 60);
+
+        public static Color Fill(int index, int alpha = 170)
         {
-            return aciPalette[index % aciPalette.Length];
+            var c = displayPalette[((index % displayPalette.Length) + displayPalette.Length) % displayPalette.Length];
+            return Color.FromArgb(alpha, c);
         }
     }
 }

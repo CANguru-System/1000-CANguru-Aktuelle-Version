@@ -1,13 +1,42 @@
-﻿namespace DxfSegmenter
+namespace DxfSegmenter
 {
     partial class MainForm
     {
         private System.ComponentModel.IContainer components = null;
-        private TrackView trackView1;
+
         private MenuStrip menuStrip1;
         private ToolStripMenuItem dateiToolStripMenuItem;
         private ToolStripMenuItem openFileToolStripMenuItem;
-        private ToolStripMenuItem segmentToolStripMenuItem;
+        private ToolStripSeparator dateiSeparator1;
+        private ToolStripMenuItem exportKachelnToolStripMenuItem;
+        private ToolStripMenuItem exportMontageplanToolStripMenuItem;
+        private ToolStripSeparator dateiSeparator2;
+        private ToolStripMenuItem beendenToolStripMenuItem;
+
+        private ToolStripMenuItem segmentierungToolStripMenuItem;
+        private ToolStripMenuItem segmentierenToolStripMenuItem;
+        private ToolStripMenuItem anordnenToolStripMenuItem;
+        private ToolStripSeparator segmentierungSeparator1;
+        private ToolStripMenuItem einstellungenToolStripMenuItem;
+
+        private ToolStripMenuItem ansichtToolStripMenuItem;
+        private ToolStripMenuItem trassenflaecheToolStripMenuItem;
+        private ToolStripMenuItem segmenteToolStripMenuItem;
+        private ToolStripMenuItem mittellinienToolStripMenuItem;
+        private ToolStripMenuItem hoehenToolStripMenuItem;
+        private ToolStripSeparator ansichtSeparator1;
+        private ToolStripMenuItem geradeGleiseToolStripMenuItem;
+        private ToolStripMenuItem hinweiseToolStripMenuItem;
+
+        private TabControl tabControl1;
+        private TabPage tabPlan;
+        private TabPage tabKacheln;
+        private TrackView trackView1;
+        private KachelView kachelView1;
+
+        private StatusStrip statusStrip1;
+        private ToolStripStatusLabel statusLabel;
+        private ToolStripStatusLabel hinweisLabel;
 
         protected override void Dispose(bool disposing)
         {
@@ -18,72 +47,235 @@
 
         private void InitializeComponent()
         {
-            trackView1 = new DxfSegmenter.TrackView();
             menuStrip1 = new MenuStrip();
             dateiToolStripMenuItem = new ToolStripMenuItem();
             openFileToolStripMenuItem = new ToolStripMenuItem();
-            segmentToolStripMenuItem = new ToolStripMenuItem();
-            toolStripMenuItem1 = new ToolStripMenuItem();
+            dateiSeparator1 = new ToolStripSeparator();
+            exportKachelnToolStripMenuItem = new ToolStripMenuItem();
+            exportMontageplanToolStripMenuItem = new ToolStripMenuItem();
+            dateiSeparator2 = new ToolStripSeparator();
+            beendenToolStripMenuItem = new ToolStripMenuItem();
+            segmentierungToolStripMenuItem = new ToolStripMenuItem();
+            segmentierenToolStripMenuItem = new ToolStripMenuItem();
+            anordnenToolStripMenuItem = new ToolStripMenuItem();
+            segmentierungSeparator1 = new ToolStripSeparator();
+            einstellungenToolStripMenuItem = new ToolStripMenuItem();
+            ansichtToolStripMenuItem = new ToolStripMenuItem();
+            trassenflaecheToolStripMenuItem = new ToolStripMenuItem();
+            segmenteToolStripMenuItem = new ToolStripMenuItem();
+            mittellinienToolStripMenuItem = new ToolStripMenuItem();
+            hoehenToolStripMenuItem = new ToolStripMenuItem();
+            ansichtSeparator1 = new ToolStripSeparator();
+            geradeGleiseToolStripMenuItem = new ToolStripMenuItem();
+            hinweiseToolStripMenuItem = new ToolStripMenuItem();
+            tabControl1 = new TabControl();
+            tabPlan = new TabPage();
+            trackView1 = new TrackView();
+            tabKacheln = new TabPage();
+            kachelView1 = new KachelView();
+            statusStrip1 = new StatusStrip();
+            statusLabel = new ToolStripStatusLabel();
+            hinweisLabel = new ToolStripStatusLabel();
             menuStrip1.SuspendLayout();
+            tabControl1.SuspendLayout();
+            tabPlan.SuspendLayout();
+            tabKacheln.SuspendLayout();
+            statusStrip1.SuspendLayout();
             SuspendLayout();
-            // 
-            // trackView1
-            // 
-            trackView1.Location = new Point(0, 24);
-            trackView1.Name = "trackView1";
-            trackView1.Size = new Size(1000, 700);
-            trackView1.TabIndex = 0;
-            // 
+            //
             // menuStrip1
-            // 
-            menuStrip1.Items.AddRange(new ToolStripItem[] { dateiToolStripMenuItem, segmentToolStripMenuItem, toolStripMenuItem1 });
+            //
+            menuStrip1.Items.AddRange(new ToolStripItem[] { dateiToolStripMenuItem, segmentierungToolStripMenuItem, ansichtToolStripMenuItem });
             menuStrip1.Location = new Point(0, 0);
             menuStrip1.Name = "menuStrip1";
-            menuStrip1.Size = new Size(1000, 24);
-            menuStrip1.TabIndex = 1;
-            // 
+            menuStrip1.Size = new Size(1200, 24);
+            menuStrip1.TabIndex = 0;
+            //
             // dateiToolStripMenuItem
-            // 
-            dateiToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { openFileToolStripMenuItem });
+            //
+            dateiToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { openFileToolStripMenuItem, dateiSeparator1, exportKachelnToolStripMenuItem, exportMontageplanToolStripMenuItem, dateiSeparator2, beendenToolStripMenuItem });
             dateiToolStripMenuItem.Name = "dateiToolStripMenuItem";
-            dateiToolStripMenuItem.Size = new Size(46, 20);
-            dateiToolStripMenuItem.Text = "Datei";
-            // 
+            dateiToolStripMenuItem.Text = "&Datei";
+            //
             // openFileToolStripMenuItem
-            // 
+            //
             openFileToolStripMenuItem.Name = "openFileToolStripMenuItem";
-            openFileToolStripMenuItem.Size = new Size(133, 22);
-            openFileToolStripMenuItem.Text = "DXF öffnen";
+            openFileToolStripMenuItem.ShortcutKeys = Keys.Control | Keys.O;
+            openFileToolStripMenuItem.Text = "DXF &öffnen …";
             openFileToolStripMenuItem.Click += openFileToolStripMenuItem_Click;
-            // 
-            // segmentToolStripMenuItem
-            // 
-            segmentToolStripMenuItem.Name = "segmentToolStripMenuItem";
-            segmentToolStripMenuItem.Size = new Size(117, 20);
-            segmentToolStripMenuItem.Text = "Segment erzeugen";
-            segmentToolStripMenuItem.Click += segmentToolStripMenuItem_Click;
-            // 
-            // toolStripMenuItem1
-            // 
-            toolStripMenuItem1.Name = "toolStripMenuItem1";
-            toolStripMenuItem1.Size = new Size(102, 20);
-            toolStripMenuItem1.Text = "DXF Exportieren";
-            toolStripMenuItem1.Click += exportSegmentsToolStripMenuItem_Click;
-            // 
+            //
+            // exportKachelnToolStripMenuItem
+            //
+            exportKachelnToolStripMenuItem.Name = "exportKachelnToolStripMenuItem";
+            exportKachelnToolStripMenuItem.ShortcutKeys = Keys.Control | Keys.E;
+            exportKachelnToolStripMenuItem.Text = "&Kacheln als DXF exportieren …";
+            exportKachelnToolStripMenuItem.Click += exportKachelnToolStripMenuItem_Click;
+            //
+            // exportMontageplanToolStripMenuItem
+            //
+            exportMontageplanToolStripMenuItem.Name = "exportMontageplanToolStripMenuItem";
+            exportMontageplanToolStripMenuItem.Text = "&Montageplan als DXF exportieren …";
+            exportMontageplanToolStripMenuItem.Click += exportMontageplanToolStripMenuItem_Click;
+            //
+            // beendenToolStripMenuItem
+            //
+            beendenToolStripMenuItem.Name = "beendenToolStripMenuItem";
+            beendenToolStripMenuItem.Text = "&Beenden";
+            beendenToolStripMenuItem.Click += (_, _) => Close();
+            //
+            // segmentierungToolStripMenuItem
+            //
+            segmentierungToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { segmentierenToolStripMenuItem, anordnenToolStripMenuItem, segmentierungSeparator1, einstellungenToolStripMenuItem });
+            segmentierungToolStripMenuItem.Name = "segmentierungToolStripMenuItem";
+            segmentierungToolStripMenuItem.Text = "&Segmentierung";
+            //
+            // segmentierenToolStripMenuItem
+            //
+            segmentierenToolStripMenuItem.Name = "segmentierenToolStripMenuItem";
+            segmentierenToolStripMenuItem.ShortcutKeys = Keys.F5;
+            segmentierenToolStripMenuItem.Text = "Segmentieren und &anordnen";
+            segmentierenToolStripMenuItem.Click += segmentierenToolStripMenuItem_Click;
+            //
+            // anordnenToolStripMenuItem
+            //
+            anordnenToolStripMenuItem.Name = "anordnenToolStripMenuItem";
+            anordnenToolStripMenuItem.ShortcutKeys = Keys.F6;
+            anordnenToolStripMenuItem.Text = "Nur neu a&nordnen";
+            anordnenToolStripMenuItem.Click += anordnenToolStripMenuItem_Click;
+            //
+            // einstellungenToolStripMenuItem
+            //
+            einstellungenToolStripMenuItem.Name = "einstellungenToolStripMenuItem";
+            einstellungenToolStripMenuItem.Text = "&Einstellungen …";
+            einstellungenToolStripMenuItem.Click += einstellungenToolStripMenuItem_Click;
+            //
+            // ansichtToolStripMenuItem
+            //
+            ansichtToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { trassenflaecheToolStripMenuItem, segmenteToolStripMenuItem, mittellinienToolStripMenuItem, hoehenToolStripMenuItem, ansichtSeparator1, geradeGleiseToolStripMenuItem, hinweiseToolStripMenuItem });
+            ansichtToolStripMenuItem.Name = "ansichtToolStripMenuItem";
+            ansichtToolStripMenuItem.Text = "A&nsicht";
+            //
+            // trassenflaecheToolStripMenuItem
+            //
+            trassenflaecheToolStripMenuItem.Name = "trassenflaecheToolStripMenuItem";
+            trassenflaecheToolStripMenuItem.Checked = true;
+            trassenflaecheToolStripMenuItem.CheckOnClick = true;
+            trassenflaecheToolStripMenuItem.Text = "&Trassenfläche";
+            trassenflaecheToolStripMenuItem.CheckedChanged += ansichtOption_CheckedChanged;
+            //
+            // segmenteToolStripMenuItem
+            //
+            segmenteToolStripMenuItem.Name = "segmenteToolStripMenuItem";
+            segmenteToolStripMenuItem.Checked = true;
+            segmenteToolStripMenuItem.CheckOnClick = true;
+            segmenteToolStripMenuItem.Text = "&Segmente";
+            segmenteToolStripMenuItem.CheckedChanged += ansichtOption_CheckedChanged;
+            //
+            // mittellinienToolStripMenuItem
+            //
+            mittellinienToolStripMenuItem.Name = "mittellinienToolStripMenuItem";
+            mittellinienToolStripMenuItem.CheckOnClick = true;
+            mittellinienToolStripMenuItem.Text = "&Mittellinien";
+            mittellinienToolStripMenuItem.CheckedChanged += ansichtOption_CheckedChanged;
+            //
+            // hoehenToolStripMenuItem
+            //
+            hoehenToolStripMenuItem.Name = "hoehenToolStripMenuItem";
+            hoehenToolStripMenuItem.Checked = true;
+            hoehenToolStripMenuItem.CheckOnClick = true;
+            hoehenToolStripMenuItem.Text = "&Höhenmarken";
+            hoehenToolStripMenuItem.CheckedChanged += ansichtOption_CheckedChanged;
+            //
+            // geradeGleiseToolStripMenuItem
+            //
+            geradeGleiseToolStripMenuItem.Name = "geradeGleiseToolStripMenuItem";
+            geradeGleiseToolStripMenuItem.CheckOnClick = true;
+            geradeGleiseToolStripMenuItem.Text = "&Gerade Gleise erkennen (experimentell)";
+            geradeGleiseToolStripMenuItem.CheckedChanged += geradeGleiseToolStripMenuItem_CheckedChanged;
+            //
+            // hinweiseToolStripMenuItem
+            //
+            hinweiseToolStripMenuItem.Name = "hinweiseToolStripMenuItem";
+            hinweiseToolStripMenuItem.Text = "H&inweise anzeigen …";
+            hinweiseToolStripMenuItem.Click += hinweiseToolStripMenuItem_Click;
+            //
+            // tabControl1
+            //
+            tabControl1.Controls.Add(tabPlan);
+            tabControl1.Controls.Add(tabKacheln);
+            tabControl1.Dock = DockStyle.Fill;
+            tabControl1.Location = new Point(0, 24);
+            tabControl1.Name = "tabControl1";
+            tabControl1.SelectedIndex = 0;
+            tabControl1.Size = new Size(1200, 754);
+            tabControl1.TabIndex = 1;
+            //
+            // tabPlan
+            //
+            tabPlan.Controls.Add(trackView1);
+            tabPlan.Name = "tabPlan";
+            tabPlan.Text = "Gleisplan";
+            tabPlan.UseVisualStyleBackColor = true;
+            //
+            // trackView1
+            //
+            trackView1.Dock = DockStyle.Fill;
+            trackView1.Name = "trackView1";
+            trackView1.TabIndex = 0;
+            //
+            // tabKacheln
+            //
+            tabKacheln.Controls.Add(kachelView1);
+            tabKacheln.Name = "tabKacheln";
+            tabKacheln.Text = "Kacheln";
+            tabKacheln.UseVisualStyleBackColor = true;
+            //
+            // kachelView1
+            //
+            kachelView1.Dock = DockStyle.Fill;
+            kachelView1.Name = "kachelView1";
+            kachelView1.TabIndex = 0;
+            //
+            // statusStrip1
+            //
+            statusStrip1.Items.AddRange(new ToolStripItem[] { statusLabel, hinweisLabel });
+            statusStrip1.Location = new Point(0, 778);
+            statusStrip1.Name = "statusStrip1";
+            statusStrip1.Size = new Size(1200, 22);
+            statusStrip1.TabIndex = 2;
+            //
+            // statusLabel
+            //
+            statusLabel.Name = "statusLabel";
+            statusLabel.Spring = true;
+            statusLabel.TextAlign = ContentAlignment.MiddleLeft;
+            statusLabel.Text = "Bereit. Datei → DXF öffnen (Strg+O).";
+            //
+            // hinweisLabel
+            //
+            hinweisLabel.Name = "hinweisLabel";
+            hinweisLabel.IsLink = true;
+            hinweisLabel.Click += hinweiseToolStripMenuItem_Click;
+            //
             // MainForm
-            // 
-            ClientSize = new Size(1000, 724);
-            Controls.Add(trackView1);
+            //
+            ClientSize = new Size(1200, 800);
+            Controls.Add(tabControl1);
+            Controls.Add(statusStrip1);
             Controls.Add(menuStrip1);
             MainMenuStrip = menuStrip1;
             Name = "MainForm";
+            StartPosition = FormStartPosition.CenterScreen;
             Text = "DXF Segmenter";
             menuStrip1.ResumeLayout(false);
             menuStrip1.PerformLayout();
+            tabControl1.ResumeLayout(false);
+            tabPlan.ResumeLayout(false);
+            tabKacheln.ResumeLayout(false);
+            statusStrip1.ResumeLayout(false);
+            statusStrip1.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
-
-        private ToolStripMenuItem toolStripMenuItem1;
     }
 }

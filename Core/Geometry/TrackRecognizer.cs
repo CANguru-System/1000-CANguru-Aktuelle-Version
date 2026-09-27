@@ -83,7 +83,7 @@ namespace DxfSegmenter.Core.Geometry
         private readonly StraightTrackRecognizerSettings _settings;
 
         public TrackRecognizer(
-            StraightTrackRecognizerSettings settings = null)
+            StraightTrackRecognizerSettings? settings = null)
         {
             _settings = settings
                 ?? new StraightTrackRecognizerSettings();
@@ -348,7 +348,7 @@ namespace DxfSegmenter.Core.Geometry
         // ---------------------------------------------------------
         // ABSCHLUSSLINIE SUCHEN
         // ---------------------------------------------------------
-        private LineInfo FindEndCap(
+        private LineInfo? FindEndCap(
             IReadOnlyList<LineInfo> allLines,
             LineInfo firstSide,
             LineInfo secondSide,
@@ -595,7 +595,7 @@ namespace DxfSegmenter.Core.Geometry
                        _second == other._second;
             }
 
-            public override bool Equals(object obj)
+            public override bool Equals(object? obj)
             {
                 return obj is LinePairKey other &&
                        Equals(other);

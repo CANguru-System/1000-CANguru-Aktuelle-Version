@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -9,16 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Core\SegmentGenerator.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
+    <PackageReference Include="Clipper2" Version="2.0.0" />
     <PackageReference Include="IxMilia.Dxf" Version="0.8.4" />
-    <PackageReference Include="netDxf" Version="2023.11.10" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Rendering\Interaction\" />
   </ItemGroup>
 
 </Project>

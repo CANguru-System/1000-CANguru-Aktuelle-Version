@@ -1,0 +1,172 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Clipper2Lib;
+using DxfSegmenter.Core.Segmentierung;
+using DxfSegmenter.Core.Trassen;
+using IxMilia.Dxf;
+using IxMilia.Dxf.Entities;
+
+namespace DxfSegmenter.Core.Export
+{
+    // ---------------------------------------------------------
+    // DXF-AUSGABE
+    //
+    // Kacheldateien (je Kachel eine Datei, Ursprung = linke
+    // untere Kachelecke):
+    //   SCHNITT  - Konturen zum Schneiden
+    //   GRAVUR   - Segmentnummern zum Gravieren
+    //   KACHEL   - Kachelrahmen (optional, nicht schneiden!)
+    //
+    // Montageplan: alle Segmente an ihrer Einbaulage mit Nummern
+    // und dem ursprünglichen Gleisplan.
+    // ---------------------------------------------------------
+    public static class DxfExport
+    {
+        private const string LayerSchnitt = "SCHNITT";
+        private const string LayerGravur = "GRAVUR";
+        private const string LayerKachel = "KACHEL";
+        private const string LayerGleis = "GLEISPLAN";
+        private const string LayerVerbinder = "VERBINDER";
+
+        public static List<string> ExportiereKacheln(
+            IReadOnlyList<Segment> segmente,
+            SegmenterSettings settings,
+            string basisPfad)
+        {
+            var dateien = new List<string>();
+            string ordner = Path.GetDirectoryName(basisPfad) ?? ".";
+            string name = Path.GetFileNameWithoutExtension(basisPfad);
+
+            var kacheln = segmente
+                .Where(s => s.IstPlatziert)
+                .GroupBy(s => s.Kachel)
+                .OrderBy(g => g.Key)
+                .ToList();
+
+            int nr = 0;
+            foreach (var kachel in kacheln)
+            {
+                var file = NeueDatei();
+
+                foreach (var seg in kachel.OrderBy(s => s.Nummer))
+                {
+                    var form = seg.FormAufKachel();
+                    SchreibeKonturen(file, form, LayerSchnitt, geschlossen: true);
+
+                    if (settings.NummernGravieren && !seg.IstVerbinder)
+                        SchreibeNummer(file, form, seg.Nummer, settings.SchriftHoehe);
+                }
+
+                if (settings.KachelrahmenExportieren)
+                {
+                    SchreibeKonturen(
+                        file,
+                        new PathsD { Geo.RectPath(0, 0, settings.KachelBreite, settings.KachelHoehe) },
+                        LayerKachel,
+                        geschlossen: true);
+                }
+
+                string pfad = Path.Combine(ordner, $"{name}_Kachel{++nr:00}.dxf");
+                file.Save(pfad);
+                dateien.Add(pfad);
+            }
+
+            return dateien;
+        }
+
+        public static void ExportiereMontageplan(
+            TrackModel model,
+            IReadOnlyList<Segment> segmente,
+            SegmenterSettings settings,
+            string pfad)
+        {
+            var file = NeueDatei();
+
+            foreach (var line in model.Lines)
+            {
+                file.Entities.Add(new DxfLine(line.P1, line.P2)
+                {
+                    Layer = LayerGleis,
+                    Color = DxfColor.FromIndex(8)
+                });
+            }
+
+            foreach (var arc in model.Arcs)
+            {
+                file.Entities.Add(new DxfArc(arc.Center, arc.Radius, arc.StartAngle, arc.EndAngle)
+                {
+                    Layer = LayerGleis,
+                    Color = DxfColor.FromIndex(8)
+                });
+            }
+
+            foreach (var seg in segmente)
+            {
+                if (seg.IstVerbinder)
+                {
+                    SchreibeKonturen(file, seg.Form, LayerVerbinder, geschlossen: true);
+                    continue;
+                }
+
+                SchreibeKonturen(file, seg.Form, LayerSchnitt, geschlossen: true);
+                SchreibeNummer(file, seg.Form, seg.Nummer, Math.Max(settings.SchriftHoehe, 10.0));
+            }
+
+            file.Save(pfad);
+        }
+
+        // ---------------------------------------------------------
+        // HILFEN
+        // ---------------------------------------------------------
+        private static DxfFile NeueDatei()
+        {
+            var file = new DxfFile();
+            file.Header.Version = DxfAcadVersion.R2000;
+            file.Header.DefaultDrawingUnits = DxfUnits.Millimeters;
+
+            file.Layers.Add(new DxfLayer(LayerSchnitt, DxfColor.FromIndex(1)));
+            file.Layers.Add(new DxfLayer(LayerGravur, DxfColor.FromIndex(5)));
+            file.Layers.Add(new DxfLayer(LayerKachel, DxfColor.FromIndex(8)));
+            file.Layers.Add(new DxfLayer(LayerGleis, DxfColor.FromIndex(8)));
+            file.Layers.Add(new DxfLayer(LayerVerbinder, DxfColor.FromIndex(30)));
+
+            return file;
+        }
+
+        private static void SchreibeKonturen(DxfFile file, IEnumerable<PathD> pfade, string layer, bool geschlossen)
+        {
+            foreach (var pfad in pfade)
+            {
+                if (pfad.Count < 2)
+                    continue;
+
+                var vertices = pfad.Select(p => new DxfLwPolylineVertex { X = p.x, Y = p.y }).ToList();
+
+                file.Entities.Add(new DxfLwPolyline(vertices)
+                {
+                    Layer = layer,
+                    IsClosed = geschlossen,
+                    Color = DxfColor.ByLayer
+                });
+            }
+        }
+
+        private static void SchreibeNummer(DxfFile file, PathsD form, int nummer, double maxHoehe)
+        {
+            string text = nummer.ToString();
+            PointD ort = Geo.LabelPoint(form, out double freiraum);
+
+            // Schrift so wählen, dass die Textbox im freien Kreis bleibt.
+            double halbeBreite = Strichschrift.TextBreite(text, 1.0) / 2.0;
+            double halbeDiagonale = Math.Sqrt(halbeBreite * halbeBreite + 0.25);
+            double hoehe = Math.Min(maxHoehe, freiraum * 0.9 / halbeDiagonale);
+
+            if (hoehe < 1.0)
+                return;
+
+            SchreibeKonturen(file, Strichschrift.Erzeuge(text, ort, hoehe), LayerGravur, geschlossen: false);
+        }
+    }
+}
