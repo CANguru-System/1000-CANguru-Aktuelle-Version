@@ -61,3 +61,9 @@ Die Farben sind in den Einstellungen änderbar.
   Layer `VERBINDER` an ihrer Einbaustelle.
 - **Anordnung** (`Core/Anordnung`): Rasterbasiertes Bottom-Left-Nesting mit
   Drehungen in 15°-Schritten und garantiertem Teileabstand.
+
+## Lizenz
+
+Veröffentlicht unter der [MIT-Lizenz](LICENSE). Die verwendeten Bibliotheken
+Clipper2 (Boost Software License 1.0) und IxMilia.Dxf (MIT) behalten ihre
+eigenen Lizenzen.

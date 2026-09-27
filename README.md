@@ -189,6 +189,11 @@ Laser cutting wood produces smoke and fire risk. Use proper extraction, wear
 eye protection suitable for your laser's wavelength and never leave the machine
 unattended.
 
+## License
+
+Released under the [MIT License](LICENSE). The third-party libraries
+Clipper2 (Boost Software License 1.0) and IxMilia.Dxf (MIT) keep their own licenses.
+
 ---
 
 © 2026 CANguru
