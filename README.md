@@ -56,14 +56,32 @@ DXF Segmenter automates exactly that.
 |---|---|
 | ![Dovetail connector principle](Dokumentation/images/dovetail-connector.png) | ![Exported tile](Dokumentation/images/laser-tile.png) |
 
-## Requirements
+## Download (no build required)
+
+The folder [`DXFSEGMENTER`](DXFSEGMENTER) contains the ready-to-run program:
+download [`DxfSegmenter.exe`](DXFSEGMENTER/DxfSegmenter.exe) (≈ 50 MB, self-contained)
+and start it – no installation and no .NET runtime needed (Windows 10/11, 64-bit).
+Windows SmartScreen may warn because the file is not code-signed; choose
+*More info → Run anyway*. See [`DXFSEGMENTER/LIESMICH.txt`](DXFSEGMENTER/LIESMICH.txt).
+
+## Requirements (to build from source)
 
 - Windows 10/11
-- [.NET 10 SDK](https://dotnet.microsoft.com/download) (to build) or .NET 10 Desktop Runtime (to run)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - A track plan exported from WinTrack as DXF (other CAD programs work if the
   roadbed edges are drawn as lines of their own colour – see *Input format*)
 
 ## Build and run
+
+To rebuild the release file in `DXFSEGMENTER`:
+
+```powershell
+dotnet publish DxfSegmenter.csproj -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true `
+  -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o DXFSEGMENTER
+```
+
+Build from source:
 
 ```powershell
 git clone https://github.com/CANguru-System/6000-DxfSegmenter.git
@@ -159,8 +177,9 @@ Core/
   Anordnung/      nesting
   Export/         DXF export and stroke font
 Rendering/        zoom/pan base view
-Resources/        program icon (+ generator script)
+Resources/        program icon
 TEST/             sample WinTrack plans (Oval, oben, Bahnhof, SBH)
+DXFSEGMENTER/     ready-to-run release build (DxfSegmenter.exe)
 Dokumentation/    magazine article (German) and images
 ```
 

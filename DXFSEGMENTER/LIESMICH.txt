@@ -1,0 +1,46 @@
+DXF Segmenter 1.0.0 – ausführbares Programm / ready-to-run program
+===================================================================
+
+DEUTSCH
+-------
+Zerlegt die Trassen eines WinTrack-Gleisplans (DXF-Export) in Teile, die in
+den Bauraum eines Lasercutters passen, verbindet sie mit Schwalbenschwänzen,
+verteilt sie auf Laserplatten und gibt je Platte eine DXF-Datei aus.
+
+Installation: keine. DxfSegmenter.exe an einen beliebigen Ort kopieren und
+per Doppelklick starten. Voraussetzung: Windows 10 oder 11, 64 Bit.
+Eine .NET-Installation ist nicht nötig, alles steckt in der einen Datei.
+
+Hinweis: Da die Datei nicht digital signiert ist, zeigt Windows beim ersten
+Start eventuell „Der Computer wurde durch Windows geschützt“. Dann auf
+„Weitere Informationen“ und „Trotzdem ausführen“ klicken.
+
+Kurzanleitung:
+  1. Datei -> DXF öffnen (Strg+O)
+  2. Segmentierung -> Einstellungen: Bauraum des Lasers usw. prüfen
+  3. Segmentierung -> Segmentieren und anordnen (F5)
+  4. Registerkarte „Kacheln“: Teile bei Bedarf verschieben/drehen
+  5. Datei -> Kacheln als DXF exportieren (Strg+E)
+
+Beispielpläne liegen im Repository im Ordner TEST, die ausführliche
+Beschreibung in README.de.md und Dokumentation/Trassen_aus_dem_Laser.pdf.
+
+Einstellungen werden unter %AppData%\DxfSegmenter gespeichert.
+
+ENGLISH
+-------
+Splits the roadbeds of a WinTrack track plan (DXF export) into pieces that fit
+a laser cutter's work area, joins them with dovetail connectors, arranges them
+on laser sheets and writes one DXF file per sheet.
+
+Installation: none. Copy DxfSegmenter.exe anywhere and double-click it.
+Requires Windows 10 or 11, 64-bit. No .NET installation needed – everything
+is contained in the single file. The user interface is in German.
+
+If Windows SmartScreen shows "Windows protected your PC" (the file is not
+code-signed), click "More info" and then "Run anyway".
+
+Sample plans: folder TEST in the repository. Full description: README.md.
+
+License: MIT – see LICENSE in the repository.
+© 2026 CANguru

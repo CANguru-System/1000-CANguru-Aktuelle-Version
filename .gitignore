@@ -4,3 +4,7 @@ obj/
 
 # Visual Studio (user settings, search indexes, Copilot history)
 .vs/
+*.user
+
+# Word lock files
+~$*

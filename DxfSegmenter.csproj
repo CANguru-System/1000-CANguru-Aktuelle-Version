@@ -18,7 +18,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Window icon; Resources\IconErzeugen.cs.txt regenerates the file. -->
+    <!-- Window icon (the same file is used as ApplicationIcon above). -->
     <EmbeddedResource Include="Resources\DxfSegmenter.ico" LogicalName="DxfSegmenter.ico" />
   </ItemGroup>
 

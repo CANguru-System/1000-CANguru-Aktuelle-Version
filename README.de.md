@@ -7,6 +7,15 @@ Zerlegt die Trassen (Sperrholz-Unterbau) eines WinTrack-Gleisplans in Teile,
 die in den Bauraum eines Lasercutters passen, verteilt sie platzsparend auf
 Kacheln und gibt je Kachel eine DXF-Datei zum Schneiden aus.
 
+## Herunterladen und starten (ohne Kompilieren)
+
+Im Ordner [`DXFSEGMENTER`](DXFSEGMENTER) liegt das fertige Programm:
+[`DxfSegmenter.exe`](DXFSEGMENTER/DxfSegmenter.exe) (ca. 50 MB) herunterladen und
+per Doppelklick starten – keine Installation, keine .NET-Laufzeit nötig
+(Windows 10/11, 64 Bit). Warnt Windows SmartScreen, weil die Datei nicht
+signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“.
+Details in [`DXFSEGMENTER/LIESMICH.txt`](DXFSEGMENTER/LIESMICH.txt).
+
 ## Bedienung
 
 1. **Datei → DXF öffnen** (Strg+O): Der Plan wird angezeigt, die Trassen werden
