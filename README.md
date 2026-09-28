@@ -46,6 +46,9 @@ DXF Segmenter automates exactly that.
   guaranteed spacing; the small connectors fill the gaps.
 - **Interactive tile view** – drag parts (also onto another or a new tile),
   rotate them, conflicts are highlighted in red.
+- **Magnifier** (Ctrl+L) – a round lens follows the cursor in both views, so
+  details of large layouts stay readable without zooming in and out;
+  Shift + mouse wheel sets the magnification (1.5× to 10×).
 - **Laser-ready export** – one DXF per tile with layers `SCHNITT` (cut) and
   `GRAVUR` (engrave, numbers as stroke-font polylines), plus an assembly plan.
 
@@ -102,6 +105,10 @@ nuget.org only.
    - red outline = overlap or outside the usable area; **F6** re-arranges everything
 5. **Datei → Kacheln als DXF exportieren** (Ctrl+E) – writes `<name>_Kachel01.dxf`, …
 6. **Datei → Montageplan exportieren** – assembly plan with all numbered parts.
+
+In both views: mouse wheel zooms, middle button pans, double-click fits the
+drawing into the window. **Ansicht → Lupe** (Ctrl+L) switches the magnifier on
+and off; Shift + mouse wheel changes its magnification.
 
 In the laser software, assign *cut* to layer `SCHNITT` and a light *line/engrave*
 setting to layer `GRAVUR`. Do a test cut of two pieces with one connector first

@@ -32,6 +32,11 @@ Details in [`DXFSEGMENTER/LIESMICH.txt`](DXFSEGMENTER/LIESMICH.txt).
 6. **Datei → Montageplan exportieren**: alle Segmente mit Nummern an ihrer
    Einbaulage über dem Gleisplan.
 
+In beiden Ansichten: Mausrad zoomt, mittlere Maustaste verschiebt, Doppelklick
+passt die Zeichnung ins Fenster ein. **Ansicht → Lupe** (Strg+L) schaltet eine
+runde Lupe ein, die dem Mauszeiger folgt – praktisch bei großen Plänen;
+Umschalt+Mausrad ändert die Vergrößerung (1,5- bis 10-fach).
+
 ## Erwartete DXF-Struktur (WinTrack-Export)
 
 | Farbe (ACI) | Bedeutung                                      |

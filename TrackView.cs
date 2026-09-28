@@ -111,39 +111,33 @@ namespace DxfSegmenter
         // Order: roadbed area or segments first (filled), then the
         // raw geometry on top, then overlays and labels.
         // ---------------------------------------------------------
-        protected override void OnPaint(PaintEventArgs e)
+        protected override bool HatInhalt => _model != null;
+
+        protected override void ZeichneLeer(Graphics graphics) =>
+            graphics.DrawString("Keine DXF-Datei geladen.", Font, Brushes.Gray, new PointF(10, 10));
+
+        protected override void ZeichneInhalt(Graphics graphics)
         {
-            base.OnPaint(e);
-            PrepareGraphics(e.Graphics);
-
-            if (_model == null)
-            {
-                e.Graphics.DrawString("Keine DXF-Datei geladen.", Font, Brushes.Gray, new PointF(10, 10));
-                return;
-            }
-
-            if (!ViewIsInitialized)
-                FitToWindow();
-
             if (ShowTrassenflaeche && _netz != null && (_segmente.Count == 0 || !ShowSegmente))
-                DrawTrassenflaeche(e.Graphics);
+                DrawTrassenflaeche(graphics);
 
             if (ShowSegmente && _segmente.Count > 0)
-                DrawSegmente(e.Graphics);
+                DrawSegmente(graphics);
 
-            DrawRawGeometry(e.Graphics);
+            DrawRawGeometry(graphics);
 
             if (ShowMittellinien && _netz != null)
-                DrawMittellinien(e.Graphics);
+                DrawMittellinien(graphics);
 
             if (ShowHoehen && _netz != null)
-                DrawHoehenmarken(e.Graphics);
+                DrawHoehenmarken(graphics);
 
             if (ShowSegmente && _segmente.Count > 0)
-                DrawSegmentNummern(e.Graphics);
-
-            DrawViewerInformation(e.Graphics);
+                DrawSegmentNummern(graphics);
         }
+
+        protected override void ZeichneEinblendungen(Graphics graphics) =>
+            DrawViewerInformation(graphics);
 
         private Pen PenFor(DxfEntity entity, Pen raw, Pen trasse, Pen dotted, Pen hoehe)
         {
@@ -306,6 +300,9 @@ namespace DxfSegmenter
                     information += $", Höhe {s.HoeheMin:F0}–{s.HoeheMax:F0} mm";
                 information += s.IstPlatziert ? $", Kachel {s.Kachel + 1}" : ", nicht platziert";
             }
+
+            if (LupeAktiv)
+                information += "   |  Lupe: Umschalt+Mausrad ändert die Vergrößerung";
 
             DrawInfoText(graphics, information);
         }

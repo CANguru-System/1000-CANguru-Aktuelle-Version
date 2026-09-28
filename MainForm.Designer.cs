@@ -26,6 +26,7 @@ namespace DxfSegmenter
         private ToolStripMenuItem hoehenToolStripMenuItem;
         private ToolStripSeparator ansichtSeparator1;
         private ToolStripMenuItem hinweiseToolStripMenuItem;
+        private ToolStripMenuItem lupeToolStripMenuItem;
 
         private ToolStripMenuItem infoToolStripMenuItem;
 
@@ -68,6 +69,7 @@ namespace DxfSegmenter
             hoehenToolStripMenuItem = new ToolStripMenuItem();
             ansichtSeparator1 = new ToolStripSeparator();
             hinweiseToolStripMenuItem = new ToolStripMenuItem();
+            lupeToolStripMenuItem = new ToolStripMenuItem();
             infoToolStripMenuItem = new ToolStripMenuItem();
             tabControl1 = new TabControl();
             tabPlan = new TabPage();
@@ -152,7 +154,7 @@ namespace DxfSegmenter
             //
             // ansichtToolStripMenuItem
             //
-            ansichtToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { trassenflaecheToolStripMenuItem, segmenteToolStripMenuItem, mittellinienToolStripMenuItem, hoehenToolStripMenuItem, ansichtSeparator1, hinweiseToolStripMenuItem });
+            ansichtToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { trassenflaecheToolStripMenuItem, segmenteToolStripMenuItem, mittellinienToolStripMenuItem, hoehenToolStripMenuItem, ansichtSeparator1, lupeToolStripMenuItem, hinweiseToolStripMenuItem });
             ansichtToolStripMenuItem.Name = "ansichtToolStripMenuItem";
             ansichtToolStripMenuItem.Text = "A&nsicht";
             //
@@ -192,6 +194,14 @@ namespace DxfSegmenter
             hinweiseToolStripMenuItem.Name = "hinweiseToolStripMenuItem";
             hinweiseToolStripMenuItem.Text = "H&inweise anzeigen …";
             hinweiseToolStripMenuItem.Click += hinweiseToolStripMenuItem_Click;
+            //
+            // lupeToolStripMenuItem
+            //
+            lupeToolStripMenuItem.Name = "lupeToolStripMenuItem";
+            lupeToolStripMenuItem.CheckOnClick = true;
+            lupeToolStripMenuItem.ShortcutKeys = Keys.Control | Keys.L;
+            lupeToolStripMenuItem.Text = "&Lupe";
+            lupeToolStripMenuItem.CheckedChanged += lupeToolStripMenuItem_CheckedChanged;
             //
             // infoToolStripMenuItem
             //

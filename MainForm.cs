@@ -317,6 +317,13 @@ namespace DxfSegmenter
             trackView1.Invalidate();
         }
 
+        // Magnifier for both views (Ctrl+L).
+        private void lupeToolStripMenuItem_CheckedChanged(object? sender, EventArgs e)
+        {
+            trackView1.LupeAktiv = lupeToolStripMenuItem.Checked;
+            kachelView1.LupeAktiv = lupeToolStripMenuItem.Checked;
+        }
+
         private void infoToolStripMenuItem_Click(object? sender, EventArgs e)
         {
             using var dlg = new InfoDialog();

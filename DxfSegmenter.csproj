@@ -14,7 +14,7 @@
     <Description>Zerlegt Modellbahn-Trassen aus WinTrack-DXF in lasergerechte Kacheln.</Description>
     <Company>CANguru</Company>
     <Copyright>© 2026 CANguru</Copyright>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

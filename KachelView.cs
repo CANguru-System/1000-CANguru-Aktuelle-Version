@@ -339,22 +339,14 @@ namespace DxfSegmenter
         // ---------------------------------------------------------
         // PAINTING
         // ---------------------------------------------------------
-        protected override void OnPaint(PaintEventArgs e)
+        protected override bool HatInhalt => _segmente.Count > 0;
+
+        protected override void ZeichneLeer(Graphics graphics) =>
+            graphics.DrawString("Noch keine Segmente. Menü „Segmentierung“ → „Segmentieren und anordnen“ (F5).",
+                Font, Brushes.Gray, new PointF(10, 10));
+
+        protected override void ZeichneInhalt(Graphics g)
         {
-            base.OnPaint(e);
-            PrepareGraphics(e.Graphics);
-
-            if (_segmente.Count == 0)
-            {
-                e.Graphics.DrawString("Noch keine Segmente. Menü „Segmentierung“ → „Segmentieren und anordnen“ (F5).",
-                    Font, Brushes.Gray, new PointF(10, 10));
-                return;
-            }
-
-            if (!ViewIsInitialized)
-                FitToWindow();
-
-            var g = e.Graphics;
             int belegt = KachelAnzahl;
 
             using var rahmen = new Pen(Color.FromArgb(60, 60, 60), 1.5f);
@@ -411,7 +403,11 @@ namespace DxfSegmenter
                 var size = g.MeasureString(text, font);
                 g.DrawString(text, font, Brushes.Black, p.X - size.Width / 2, p.Y - size.Height / 2);
             }
+        }
 
+        protected override void ZeichneEinblendungen(Graphics g)
+        {
+            int belegt = KachelAnzahl;
             int nichtPlatziert = _segmente.Count(s => !s.IstPlatziert);
             int verbinder = _segmente.Count(s => s.IstVerbinder);
             string info = $"Kacheln: {belegt}   Segmente: {_segmente.Count - verbinder}   Verbinder: {verbinder}";
@@ -425,6 +421,9 @@ namespace DxfSegmenter
                 info += $"   Auslastung: {flaeche / (belegt * Settings.KachelBreite * Settings.KachelHoehe) * 100:F0} %";
 
             info += "   |  Ziehen: verschieben, Strg+Mausrad: drehen, R: 90°";
+
+            if (LupeAktiv)
+                info += ", Umschalt+Mausrad: Lupe";
 
             DrawInfoText(g, info);
         }
