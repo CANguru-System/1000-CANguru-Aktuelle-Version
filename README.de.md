@@ -8,9 +8,10 @@ Kacheln und gibt je Kachel eine DXF-Datei zum Schneiden aus.
 
 ## Herunterladen und starten (ohne Kompilieren)
 
-Im Ordner [`DXFSEGMENTER`](DXFSEGMENTER) liegt das fertige Programm:
-[`DxfSegmenter.exe`](DXFSEGMENTER/DxfSegmenter.exe) (ca. 50 MB) herunterladen und
-per Doppelklick starten – keine Installation, keine .NET-Laufzeit nötig
+Das fertige Programm steht auf der
+[**Release-Seite**](https://github.com/CANguru-System/6000-DxfSegmenter/releases/latest) bereit:
+[`DxfSegmenter.exe`](https://github.com/CANguru-System/6000-DxfSegmenter/releases/latest/download/DxfSegmenter.exe)
+(ca. 50 MB) herunterladen und per Doppelklick starten – keine Installation, keine .NET-Laufzeit nötig
 (Windows 10/11, 64 Bit). Warnt Windows SmartScreen, weil die Datei nicht
 signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“.
 Details in [`DXFSEGMENTER/LIESMICH.txt`](DXFSEGMENTER/LIESMICH.txt).

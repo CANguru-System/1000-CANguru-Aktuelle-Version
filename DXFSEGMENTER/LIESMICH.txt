@@ -1,4 +1,4 @@
-DXF Segmenter 1.0.0 – ausführbares Programm / ready-to-run program
+DXF Segmenter 1.1.0 – ausführbares Programm / ready-to-run program
 ===================================================================
 
 DEUTSCH
@@ -6,6 +6,12 @@ DEUTSCH
 Zerlegt die Trassen eines WinTrack-Gleisplans (DXF-Export) in Teile, die in
 den Bauraum eines Lasercutters passen, verbindet sie mit Schwalbenschwänzen,
 verteilt sie auf Laserplatten und gibt je Platte eine DXF-Datei aus.
+
+Download: Die fertige Programmdatei DxfSegmenter.exe (ca. 50 MB) steht auf der
+Release-Seite des Projekts bereit:
+  https://github.com/CANguru-System/6000-DxfSegmenter/releases/latest
+Direkter Download der neuesten Version:
+  https://github.com/CANguru-System/6000-DxfSegmenter/releases/latest/download/DxfSegmenter.exe
 
 Installation: keine. DxfSegmenter.exe an einen beliebigen Ort kopieren und
 per Doppelklick starten. Voraussetzung: Windows 10 oder 11, 64 Bit.
@@ -22,6 +28,11 @@ Kurzanleitung:
   4. Registerkarte „Kacheln“: Teile bei Bedarf verschieben/drehen
   5. Datei -> Kacheln als DXF exportieren (Strg+E)
 
+Bei großen Plänen hilft die Lupe: Ansicht -> Lupe (Strg+L);
+Umschalt+Mausrad ändert die Vergrößerung.
+
+Neu in 1.1.0: Lupe.
+
 Beispielpläne liegen im Repository im Ordner TEST, die ausführliche
 Beschreibung in README.de.md.
 
@@ -32,6 +43,9 @@ ENGLISH
 Splits the roadbeds of a WinTrack track plan (DXF export) into pieces that fit
 a laser cutter's work area, joins them with dovetail connectors, arranges them
 on laser sheets and writes one DXF file per sheet.
+
+Download DxfSegmenter.exe (approx. 50 MB) from the project's release page:
+  https://github.com/CANguru-System/6000-DxfSegmenter/releases/latest
 
 Installation: none. Copy DxfSegmenter.exe anywhere and double-click it.
 Requires Windows 10 or 11, 64-bit. No .NET installation needed – everything

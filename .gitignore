@@ -8,3 +8,6 @@ obj/
 
 # Word lock files
 ~$*
+
+# Release builds are published as GitHub Release assets, not versioned
+DXFSEGMENTER/*.exe
