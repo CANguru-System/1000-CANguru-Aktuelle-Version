@@ -23,7 +23,7 @@ Kurzanleitung:
   5. Datei -> Kacheln als DXF exportieren (Strg+E)
 
 Beispielpläne liegen im Repository im Ordner TEST, die ausführliche
-Beschreibung in README.de.md und Dokumentation/Trassen_aus_dem_Laser.pdf.
+Beschreibung in README.de.md.
 
 Einstellungen werden unter %AppData%\DxfSegmenter gespeichert.
 

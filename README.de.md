@@ -1,7 +1,6 @@
 # 6000-DxfSegmenter
 
-*English version: [README.md](README.md) · Ausführlicher Artikel:
-[Dokumentation/Trassen_aus_dem_Laser.pdf](Dokumentation/Trassen_aus_dem_Laser.pdf)*
+*English version: [README.md](README.md)*
 
 Zerlegt die Trassen (Sperrholz-Unterbau) eines WinTrack-Gleisplans in Teile,
 die in den Bauraum eines Lasercutters passen, verteilt sie platzsparend auf

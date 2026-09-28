@@ -9,10 +9,7 @@ neighbouring pieces with dovetail connectors and packs everything onto as few
 laser sheets ("tiles") as possible. The result is one DXF file per sheet, ready
 for the laser, plus an assembly plan.
 
-*Deutsche Fassung: [README.de.md](README.de.md) · Magazine article (German):
-[Dokumentation/Trassen_aus_dem_Laser.pdf](Dokumentation/Trassen_aus_dem_Laser.pdf)*
-
-![Main window with a segmented station track plan](Dokumentation/images/main-window.png)
+*Deutsche Fassung: [README.de.md](README.de.md)*
 
 ---
 
@@ -51,10 +48,6 @@ DXF Segmenter automates exactly that.
   rotate them, conflicts are highlighted in red.
 - **Laser-ready export** – one DXF per tile with layers `SCHNITT` (cut) and
   `GRAVUR` (engrave, numbers as stroke-font polylines), plus an assembly plan.
-
-| Dovetail connector | Exported tile as shown in laser software |
-|---|---|
-| ![Dovetail connector principle](Dokumentation/images/dovetail-connector.png) | ![Exported tile](Dokumentation/images/laser-tile.png) |
 
 ## Download (no build required)
 
@@ -114,8 +107,6 @@ In the laser software, assign *cut* to layer `SCHNITT` and a light *line/engrave
 setting to layer `GRAVUR`. Do a test cut of two pieces with one connector first
 and adjust the connector clearance (*Spiel*) to your material and laser.
 
-![Tile view](Dokumentation/images/tile-view.png)
-
 ## Input format
 
 WinTrack puts everything on one layer and distinguishes elements by colour
@@ -144,8 +135,6 @@ WinTrack puts everything on one layer and distinguishes elements by colour
 | Schrifthöhe | 8 mm | height of the engraved numbers |
 
 ## How it works
-
-![Architecture](Dokumentation/images/architecture.png)
 
 The processing is a pipeline of independent stages (`Core/`):
 
@@ -180,7 +169,6 @@ Rendering/        zoom/pan base view
 Resources/        program icon
 TEST/             sample WinTrack plans (Oval, oben, Bahnhof, SBH)
 DXFSEGMENTER/     ready-to-run release build (DxfSegmenter.exe)
-Dokumentation/    magazine article (German) and images
 ```
 
 ## Results with the sample plans
