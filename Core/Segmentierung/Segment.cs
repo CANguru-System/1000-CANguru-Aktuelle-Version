@@ -48,6 +48,13 @@ namespace DxfSegmenter.Core.Segmentierung
         /// <summary>True if the part fits a tile in no orientation (it will not be placed).</summary>
         public bool ZuGross { get; init; }
 
+        /// <summary>
+        /// For parts that are too large: typical width of the board measured
+        /// across the track (mm), 0 if unknown. Larger than the tile means
+        /// that cutting across the track can never help.
+        /// </summary>
+        public double QuerBreite { get; init; }
+
         public double HoeheMin { get; init; } = double.NaN;
 
         public double HoeheMax { get; init; } = double.NaN;
@@ -88,6 +95,7 @@ namespace DxfSegmenter.Core.Segmentierung
                 Flaeche = Geo.Area(form),
                 PassWinkel = PassWinkel,
                 ZuGross = ZuGross,
+                QuerBreite = QuerBreite,
                 HoeheMin = HoeheMin,
                 HoeheMax = HoeheMax
             };

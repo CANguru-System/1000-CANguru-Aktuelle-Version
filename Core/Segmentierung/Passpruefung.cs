@@ -130,6 +130,37 @@ namespace DxfSegmenter.Core.Segmentierung
             return lang <= grossSeite && kurz <= kleinSeite;
         }
 
+        /// <summary>
+        /// Size of a part in its natural orientation (minimum-area bounding
+        /// rectangle): long side and short side in mm. Used in user messages.
+        /// </summary>
+        public static (double Lang, double Kurz) Abmessungen(PathsD teil)
+        {
+            if (teil.Count == 0 || teil[0].Count < 3)
+                return (0, 0);
+
+            var huelle = Geo.ConvexHull(teil[0]);
+            if (huelle.Count < 3)
+                return (0, 0);
+
+            double besteFlaeche = double.MaxValue, lang = 0, kurz = 0;
+
+            for (int i = 0; i < huelle.Count; i++)
+            {
+                PointD d = huelle[(i + 1) % huelle.Count].Sub(huelle[i]);
+                var (bx, by) = Ausdehnung(huelle, -Math.Atan2(d.y, d.x) * 180.0 / Math.PI);
+
+                if (bx * by < besteFlaeche)
+                {
+                    besteFlaeche = bx * by;
+                    lang = Math.Max(bx, by);
+                    kurz = Math.Min(bx, by);
+                }
+            }
+
+            return (lang, kurz);
+        }
+
         private static (double, double) Ausdehnung(PathD punkte, double winkelGrad)
         {
             double rad = Geo.DegToRad(winkelGrad);

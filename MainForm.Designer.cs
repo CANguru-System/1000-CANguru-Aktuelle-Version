@@ -28,6 +28,9 @@ namespace DxfSegmenter
         private ToolStripMenuItem hinweiseToolStripMenuItem;
         private ToolStripMenuItem lupeToolStripMenuItem;
 
+        private ToolStripMenuItem hilfeToolStripMenuItem;
+        private ToolStripMenuItem bedienungToolStripMenuItem;
+        private ToolStripSeparator hilfeSeparator1;
         private ToolStripMenuItem infoToolStripMenuItem;
 
         private TabControl tabControl1;
@@ -70,6 +73,9 @@ namespace DxfSegmenter
             ansichtSeparator1 = new ToolStripSeparator();
             hinweiseToolStripMenuItem = new ToolStripMenuItem();
             lupeToolStripMenuItem = new ToolStripMenuItem();
+            hilfeToolStripMenuItem = new ToolStripMenuItem();
+            bedienungToolStripMenuItem = new ToolStripMenuItem();
+            hilfeSeparator1 = new ToolStripSeparator();
             infoToolStripMenuItem = new ToolStripMenuItem();
             tabControl1 = new TabControl();
             tabPlan = new TabPage();
@@ -88,7 +94,7 @@ namespace DxfSegmenter
             //
             // menuStrip1
             //
-            menuStrip1.Items.AddRange(new ToolStripItem[] { dateiToolStripMenuItem, segmentierungToolStripMenuItem, ansichtToolStripMenuItem, infoToolStripMenuItem });
+            menuStrip1.Items.AddRange(new ToolStripItem[] { dateiToolStripMenuItem, segmentierungToolStripMenuItem, ansichtToolStripMenuItem, hilfeToolStripMenuItem });
             menuStrip1.Location = new Point(0, 0);
             menuStrip1.Name = "menuStrip1";
             menuStrip1.Size = new Size(1200, 24);
@@ -203,10 +209,23 @@ namespace DxfSegmenter
             lupeToolStripMenuItem.Text = "&Lupe";
             lupeToolStripMenuItem.CheckedChanged += lupeToolStripMenuItem_CheckedChanged;
             //
+            // hilfeToolStripMenuItem
+            //
+            hilfeToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { bedienungToolStripMenuItem, hilfeSeparator1, infoToolStripMenuItem });
+            hilfeToolStripMenuItem.Name = "hilfeToolStripMenuItem";
+            hilfeToolStripMenuItem.Text = "&Hilfe";
+            //
+            // bedienungToolStripMenuItem
+            //
+            bedienungToolStripMenuItem.Name = "bedienungToolStripMenuItem";
+            bedienungToolStripMenuItem.ShortcutKeys = Keys.F1;
+            bedienungToolStripMenuItem.Text = "&Bedienung …";
+            bedienungToolStripMenuItem.Click += bedienungToolStripMenuItem_Click;
+            //
             // infoToolStripMenuItem
             //
             infoToolStripMenuItem.Name = "infoToolStripMenuItem";
-            infoToolStripMenuItem.Text = "&Info";
+            infoToolStripMenuItem.Text = "&Info …";
             infoToolStripMenuItem.Click += infoToolStripMenuItem_Click;
             //
             // tabControl1
@@ -259,7 +278,7 @@ namespace DxfSegmenter
             statusLabel.Name = "statusLabel";
             statusLabel.Spring = true;
             statusLabel.TextAlign = ContentAlignment.MiddleLeft;
-            statusLabel.Text = "Bereit. Datei → DXF öffnen (Strg+O).";
+            statusLabel.Text = "Bereit. Datei → DXF öffnen (Strg+O).   Hilfe zur Bedienung: F1";
             //
             // hinweisLabel
             //

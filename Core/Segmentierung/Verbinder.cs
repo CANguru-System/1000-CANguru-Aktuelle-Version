@@ -63,7 +63,7 @@ namespace DxfSegmenter.Core.Segmentierung
             var taschen = new List<PathD>();
             var taschenJeTeil = Enumerable.Range(0, n).Select(_ => new PathsD()).ToArray();
             var verbinder = new List<Segment>();
-            int ohneVerbinder = 0;
+            var ohneVerbinder = new List<(int A, int B)>();
 
             for (int i = 0; i < n; i++)
             {
@@ -115,7 +115,12 @@ namespace DxfSegmenter.Core.Segmentierung
                         }
 
                         if (!fugeVersorgt && laenge >= netz.Breite * 0.5)
-                            ohneVerbinder++;
+                        {
+                            int a = Math.Min(segmente[i].Nummer, segmente[j].Nummer);
+                            int b = Math.Max(segmente[i].Nummer, segmente[j].Nummer);
+                            if (!ohneVerbinder.Contains((a, b)))
+                                ohneVerbinder.Add((a, b));
+                        }
                     }
                 }
             }
@@ -147,11 +152,18 @@ namespace DxfSegmenter.Core.Segmentierung
 
             ergebnis.AddRange(verbinder);
 
-            if (ohneVerbinder > 0)
+            // Name every joint without a connector by its two segment numbers.
+            if (ohneVerbinder.Count > 0)
             {
+                var paare = ohneVerbinder
+                    .OrderBy(p => p.A).ThenBy(p => p.B)
+                    .Select(p => $"{p.A}/{p.B}");
+
                 hinweise.Add(
-                    $"An {ohneVerbinder} Stoßstelle(n) war kein Platz für einen Verbinder " +
-                    "(Mindeststeg oder Verbindergröße verkleinern).");
+                    $"An {ohneVerbinder.Count} Stoßstelle(n) war kein Platz für einen Verbinder, " +
+                    $"zwischen den Segmenten {string.Join(", ", paare)}. " +
+                    "Abhilfe: Mindeststeg oder Verbindergröße verkleinern, oder die Teile beim Einbau " +
+                    "mit einer Lasche verbinden.");
             }
 
             return ergebnis;

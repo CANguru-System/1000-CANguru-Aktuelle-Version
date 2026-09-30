@@ -180,9 +180,16 @@ namespace DxfSegmenter
                 _hinweise.Clear();
                 _hinweise.AddRange(hinweise.Distinct());
 
-                int zuGross = _segmente.Count(s => s.ZuGross);
-                if (zuGross > 0)
-                    _hinweise.Add($"{zuGross} Segment(e) passen auf keine Kachel und wurden nicht platziert.");
+                // Parts that are too large are reported (with numbers) by the
+                // segmentation; here only parts that fit but found no place.
+                var nichtPlatziert = _segmente.Where(s => !s.IstPlatziert && !s.ZuGross).ToList();
+                if (nichtPlatziert.Count > 0)
+                {
+                    _hinweise.Add(
+                        $"{nichtPlatziert.Count} Teil(e) konnten nicht auf Kacheln verteilt werden: " +
+                        string.Join(", ", nichtPlatziert.Select(s => (s.IstVerbinder ? "Verbinder " : "Segment ") + s.Nummer)) +
+                        ". Bitte in der Kachelansicht von Hand platzieren oder neu anordnen (F6).");
+                }
 
                 trackView1.SetErgebnis(_netz, _segmente);
                 kachelView1.SetSegmente(_segmente);
@@ -323,6 +330,10 @@ namespace DxfSegmenter
             trackView1.LupeAktiv = lupeToolStripMenuItem.Checked;
             kachelView1.LupeAktiv = lupeToolStripMenuItem.Checked;
         }
+
+        // Short user guide (F1); non-modal so it can stay open while working.
+        private void bedienungToolStripMenuItem_Click(object? sender, EventArgs e) =>
+            HilfeDialog.Zeige(this);
 
         private void infoToolStripMenuItem_Click(object? sender, EventArgs e)
         {

@@ -1,4 +1,4 @@
-DXF Segmenter 1.1.0 – ausführbares Programm / ready-to-run program
+DXF Segmenter 1.2.0 – ausführbares Programm / ready-to-run program
 ===================================================================
 
 DEUTSCH
@@ -31,6 +31,10 @@ Kurzanleitung:
 Bei großen Plänen hilft die Lupe: Ansicht -> Lupe (Strg+L);
 Umschalt+Mausrad ändert die Vergrößerung.
 
+Eine ausführliche Kurzanleitung mit allen Maus- und Tastenbefehlen
+öffnet Hilfe -> Bedienung (F1).
+
+Neu in 1.2.0: Hilfe zur Bedienung (F1).
 Neu in 1.1.0: Lupe.
 
 Beispielpläne liegen im Repository im Ordner TEST, die ausführliche

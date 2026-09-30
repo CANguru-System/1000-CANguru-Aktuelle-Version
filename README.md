@@ -112,6 +112,8 @@ nuget.org only.
 In both views: mouse wheel zooms, middle button pans, double-click fits the
 drawing into the window. **Ansicht → Lupe** (Ctrl+L) switches the magnifier on
 and off; Shift + mouse wheel changes its magnification.
+**Hilfe → Bedienung** (F1) opens a short user guide (German) with all mouse and
+keyboard commands; it can stay open next to the program.
 
 In the laser software, assign *cut* to layer `SCHNITT` and a light *line/engrave*
 setting to layer `GRAVUR`. Do a test cut of two pieces with one connector first

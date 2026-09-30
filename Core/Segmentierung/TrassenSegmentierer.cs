@@ -154,10 +154,9 @@ namespace DxfSegmenter.Core.Segmentierung
 
                     if (rest == null)
                     {
-                        segmente.Add(NeuesSegment(teil.Form, flaeche, 0.0, true));
-                        hinweise.Add(
-                            $"Ein Teil von Fläche {flaeche.Id + 1} ließ sich nicht " +
-                            "kachelgerecht zerlegen und ist zu groß.");
+                        // Reported after numbering (see below) so the message
+                        // can name the segment.
+                        segmente.Add(NeuesSegment(teil.Form, flaeche, 0.0, true, QuerBreite(teil)));
                         continue;
                     }
 
@@ -173,10 +172,78 @@ namespace DxfSegmenter.Core.Segmentierung
             for (int i = 0; i < segmente.Count; i++)
                 segmente[i].Nummer = i + 1;
 
+            MeldeZuGrosseTeile(segmente, settings, hinweise);
+
             return segmente;
         }
 
-        private static Segment NeuesSegment(PathsD form, TrassenFlaeche flaeche, double passWinkel, bool zuGross) =>
+        // ---------------------------------------------------------
+        // MESSAGE FOR PARTS THAT FIT NO TILE
+        //
+        // Names every such segment by number and size so the user can
+        // find it in the track plan (where it is drawn hatched red).
+        // ---------------------------------------------------------
+        private static void MeldeZuGrosseTeile(List<Segment> segmente, SegmenterSettings settings, List<string> hinweise)
+        {
+            var zuGross = segmente.Where(s => s.ZuGross).ToList();
+            if (zuGross.Count == 0)
+                return;
+
+            // At most 50 entries so the message box stays readable.
+            const int MaxEintraege = 50;
+            var liste = zuGross.Take(MaxEintraege).Select(s =>
+            {
+                var (lang, kurz) = Passpruefung.Abmessungen(s.Form);
+                return $"Nr. {s.Nummer} ({lang:F0} × {kurz:F0} mm)";
+            }).ToList();
+
+            if (zuGross.Count > MaxEintraege)
+                liste.Add($"… und {zuGross.Count - MaxEintraege} weitere");
+
+            // Wide boards usually come from merged parallel tracks: cuts are
+            // only made across the track, never lengthwise between tracks.
+            double kachelKurz = Math.Min(settings.NutzBreite, settings.NutzHoehe);
+            bool breit = settings.LueckenSchliessen && zuGross.Any(s => s.QuerBreite > kachelKurz);
+
+            hinweise.Add(
+                $"{zuGross.Count} Segment(e) ließen sich nicht kachelgerecht zerlegen und passen auf keine Kachel " +
+                $"(Nutzbereich {settings.NutzBreite:F0} × {settings.NutzHoehe:F0} mm): " +
+                string.Join(", ", liste) + ". " +
+                "Im Gleisplan sind sie rot schraffiert. " +
+                (breit
+                    ? "Einige Teile sind breiter als die Kachel – meist ein Bahnhofsbereich, in dem mehrere " +
+                      "parallele Gleise zu einem Brett zusammengefasst wurden. Abhilfe: In den Einstellungen " +
+                      "„Lücken zwischen Trassen schließen“ ausschalten, dann bleibt jedes Gleis ein eigenes Brett."
+                    : "Abhilfe: größeren Bauraum oder kleineren Randabstand einstellen oder die Trasse an " +
+                      "dieser Stelle im Gleisplan ändern."));
+        }
+
+        // Median width of the part measured across the track at its stations
+        // (distance between the two boundary crossings of the cut line).
+        private static double QuerBreite(Arbeitsteil teil)
+        {
+            var breiten = new List<double>();
+            int schritt = Math.Max(1, teil.Stationen.Count / 40);
+
+            for (int i = 0; i < teil.Stationen.Count; i += schritt)
+            {
+                var st = teil.Stationen[i];
+                PointD n = st.T.Perp();
+                double d1 = Geo.RayExit(teil.Form, st.P, n, 1e6);
+                double d2 = Geo.RayExit(teil.Form, st.P, n.Mul(-1), 1e6);
+
+                if (!double.IsInfinity(d1) && !double.IsInfinity(d2))
+                    breiten.Add(d1 + d2);
+            }
+
+            if (breiten.Count == 0)
+                return 0.0;
+
+            breiten.Sort();
+            return breiten[breiten.Count / 2];
+        }
+
+        private static Segment NeuesSegment(PathsD form, TrassenFlaeche flaeche, double passWinkel, bool zuGross, double querBreite = 0.0) =>
             new Segment
             {
                 FlaecheId = flaeche.Id,
@@ -185,6 +252,7 @@ namespace DxfSegmenter.Core.Segmentierung
                 Flaeche = Geo.Area(form),
                 PassWinkel = passWinkel,
                 ZuGross = zuGross,
+                QuerBreite = querBreite,
                 HoeheMin = flaeche.HoeheMin,
                 HoeheMax = flaeche.HoeheMax
             };
@@ -539,6 +607,7 @@ namespace DxfSegmenter.Core.Segmentierung
         private static List<Arbeitsteil> Anwenden(Arbeitsteil teil, PathD rechteck)
         {
             var formen = Geo.BooleanParts(ClipType.Difference, teil.Form, new PathsD { rechteck })
+                .SelectMany(TrenneStege)
                 .Where(f => Geo.Area(f) >= 1.0)
                 .OrderBy(Geo.Area)
                 .ToList();
@@ -570,6 +639,29 @@ namespace DxfSegmenter.Core.Segmentierung
             }
 
             return ergebnis;
+        }
+
+        // ---------------------------------------------------------
+        // REMOVE THIN WEBS THAT HOLD PIECES TOGETHER
+        //
+        // A cut placed right next to the end of a neighbouring area
+        // can leave a web only a few tenths of a millimetre wide
+        // that still joins two otherwise separate tracks. Such a web
+        // cannot be cut and would glue unrelated tracks into one
+        // segment. If shrinking the part by StegRadius splits it,
+        // the web is dropped and the pieces are returned separately;
+        // otherwise the part is returned unchanged.
+        // ---------------------------------------------------------
+        private static IEnumerable<PathsD> TrenneStege(PathsD form)
+        {
+            var klein = Clipper.InflatePaths(form, -StegRadius, JoinType.Miter, EndType.Polygon, 20.0, Geo.Precision);
+            if (Geo.BooleanParts(ClipType.Union, klein, new PathsD()).Count <= 1)
+                return new[] { form };
+
+            var zurueck = Clipper.InflatePaths(klein, StegRadius + 0.5, JoinType.Miter, EndType.Polygon, 20.0, Geo.Precision);
+            var teile = Geo.BooleanParts(ClipType.Intersection, form, zurueck);
+
+            return teile.Count > 1 ? teile : new[] { form };
         }
 
         private static List<Arbeitsteil>? SchneideBei(Arbeitsteil teil, Station st, Kontext ctx)

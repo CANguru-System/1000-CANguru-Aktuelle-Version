@@ -37,6 +37,8 @@ In beiden Ansichten: Mausrad zoomt, mittlere Maustaste verschiebt, Doppelklick
 passt die Zeichnung ins Fenster ein. **Ansicht → Lupe** (Strg+L) schaltet eine
 runde Lupe ein, die dem Mauszeiger folgt – praktisch bei großen Plänen;
 Umschalt+Mausrad ändert die Vergrößerung (1,5- bis 10-fach).
+**Hilfe → Bedienung** (F1) öffnet eine Kurzanleitung mit allen Maus- und
+Tastenbefehlen; das Fenster kann neben dem Programm geöffnet bleiben.
 
 ## Erwartete DXF-Struktur (WinTrack-Export)
 
