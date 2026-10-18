@@ -30,8 +30,10 @@ Details in [`DXFSEGMENTER/LIESMICH.txt`](DXFSEGMENTER/LIESMICH.txt).
 5. **Datei → Kacheln als DXF exportieren** (Strg+E): je Kachel eine Datei
    `<Name>_KachelNN.dxf` mit den Layern `SCHNITT` (Konturen) und `GRAVUR`
    (Segmentnummern als Linien). Optional `KACHEL` (Rahmen, nicht schneiden).
-6. **Datei → Montageplan exportieren**: alle Segmente mit Nummern an ihrer
-   Einbaulage über dem Gleisplan.
+6. **Datei → Montageplan als DXF exportieren**: alle Segmente mit Nummern an
+   ihrer Einbaulage über dem Gleisplan. **Montageplan als PDF exportieren**
+   (Strg+P) liefert dasselbe als druckfertige DIN-A4-Seite, unter jeder
+   Segmentnummer die Kachel des Teils (z. B. „K3“).
 
 In beiden Ansichten: Mausrad zoomt, mittlere Maustaste verschiebt, Doppelklick
 passt die Zeichnung ins Fenster ein. **Ansicht → Lupe** (Strg+L) schaltet eine

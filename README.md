@@ -50,7 +50,8 @@ DXF Segmenter automates exactly that.
   details of large layouts stay readable without zooming in and out;
   Shift + mouse wheel sets the magnification (1.5× to 10×).
 - **Laser-ready export** – one DXF per tile with layers `SCHNITT` (cut) and
-  `GRAVUR` (engrave, numbers as stroke-font polylines), plus an assembly plan.
+  `GRAVUR` (engrave, numbers as stroke-font polylines), plus an assembly plan
+  as DXF or as a printable one-page PDF (segment and tile numbers).
 
 ## Download (no build required)
 
@@ -107,7 +108,9 @@ nuget.org only.
    - Ctrl + mouse wheel rotates by 5° (with Shift: 1°), **R** rotates by 90°
    - red outline = overlap or outside the usable area; **F6** re-arranges everything
 5. **Datei → Kacheln als DXF exportieren** (Ctrl+E) – writes `<name>_Kachel01.dxf`, …
-6. **Datei → Montageplan exportieren** – assembly plan with all numbered parts.
+6. **Datei → Montageplan als DXF / PDF exportieren** (PDF: Ctrl+P) – assembly plan
+   with all numbered parts; the PDF is a printable A4 page that also shows the
+   tile of every part (e.g. "K3").
 
 In both views: mouse wheel zooms, middle button pans, double-click fits the
 drawing into the window. **Ansicht → Lupe** (Ctrl+L) switches the magnifier on
@@ -154,10 +157,10 @@ The processing is a pipeline of independent stages (`Core/`):
 |---|---|---|
 | Read | `DxfConverter`, `TrackModel` | loads lines, arcs, texts and their colours |
 | Detect | `Trassen/TrassenErkennung` | joins edges into chains, estimates the width, determines the roadbed side, interpolates heights over a graph of all centre lines (harmonic interpolation), splits bands into 100 mm pieces and grows height-consistent areas |
-| Segment | `Segmentierung/TrassenSegmentierer` | cuts perpendicular to the centre lines from the ends inwards, checking every piece with `Passpruefung` (minimum-area rectangle must fit the tile) |
+| Segment | `Segmentierung/TrassenSegmentierer` | cuts perpendicular to the centre lines from the ends inwards, checking every piece with `Passpruefung` (minimum-area rectangle must fit the tile); finally merges short leftover pieces with a neighbour where the union still fits |
 | Connect | `Segmentierung/Verbinder` | finds joints geometrically and cuts the dovetail pockets |
 | Arrange | `Anordnung/Nester` | raster-based bottom-left nesting with 64-bit row masks |
-| Export | `Export/DxfExport`, `Export/Strichschrift` | writes tile files and the assembly plan |
+| Export | `Export/DxfExport`, `Export/Strichschrift`, `Export/PdfExport` | writes tile files and the assembly plan (DXF, or PDF written directly without a library) |
 
 The UI (`MainForm`, `TrackView`, `KachelView`, dialogs) is WinForms; both views
 derive from `Rendering/ZoomPanView`. Polygon operations use

@@ -312,6 +312,33 @@ namespace DxfSegmenter
             }
         }
 
+        // Printable assembly plan (one A4 page) with segment and tile numbers.
+        private void exportMontageplanPdfToolStripMenuItem_Click(object? sender, EventArgs e)
+        {
+            if (_model == null || _segmente.Count == 0)
+                return;
+
+            using var dlg = new SaveFileDialog
+            {
+                Filter = "PDF-Datei (*.pdf)|*.pdf",
+                FileName = Path.GetFileNameWithoutExtension(_model.FileName) + "_Montageplan.pdf"
+            };
+
+            if (dlg.ShowDialog(this) != DialogResult.OK)
+                return;
+
+            try
+            {
+                PdfExport.ExportiereMontageplan(_model, _segmente, dlg.FileName);
+                statusLabel.Text = $"Montageplan gespeichert: {Path.GetFileName(dlg.FileName)}";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, $"Export fehlgeschlagen:\n{ex.Message}",
+                    "Montageplan exportieren", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
         // ---------------------------------------------------------
         // VIEW OPTIONS, INFO AND MESSAGES
         // ---------------------------------------------------------
@@ -386,6 +413,7 @@ namespace DxfSegmenter
             anordnenToolStripMenuItem.Enabled = frei && _segmente.Count > 0;
             exportKachelnToolStripMenuItem.Enabled = frei && _segmente.Count > 0;
             exportMontageplanToolStripMenuItem.Enabled = frei && _segmente.Count > 0;
+            exportMontageplanPdfToolStripMenuItem.Enabled = frei && _segmente.Count > 0;
         }
     }
 }

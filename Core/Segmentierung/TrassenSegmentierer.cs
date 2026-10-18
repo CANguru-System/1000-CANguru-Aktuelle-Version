@@ -138,6 +138,7 @@ namespace DxfSegmenter.Core.Segmentierung
                 }
 
                 PointD? letzterSchnitt = null;
+                int ersterDieserFlaeche = segmente.Count;
 
                 while (stapel.Count > 0)
                 {
@@ -166,6 +167,8 @@ namespace DxfSegmenter.Core.Segmentierung
                         stapel.Push(r);
                 }
 
+                FasseZusammen(segmente, ersterDieserFlaeche, flaeche, ctx);
+
                 progress?.Report($"Fläche {fNr}: {segmente.Count} Segmente");
             }
 
@@ -175,6 +178,91 @@ namespace DxfSegmenter.Core.Segmentierung
             MeldeZuGrosseTeile(segmente, settings, hinweise);
 
             return segmente;
+        }
+
+        // ---------------------------------------------------------
+        // MERGE SHORT LEFTOVER PIECES WITH A NEIGHBOUR
+        //
+        // Cutting greedily from the ends leaves short remainders
+        // where two cut sequences meet. Starting with the smallest
+        // piece, every piece is joined with an adjacent piece of the
+        // same area if the union still fits a tile; this removes
+        // unnecessary joints. Of several candidates the smallest
+        // union wins, so that short pieces are absorbed first.
+        // ---------------------------------------------------------
+
+        // Pieces up to this length (fraction of the shorter tile side) are merge candidates.
+        private const double KurzAnteil = 0.6;
+
+        // Gap used to close the kerf between two adjacent pieces (mm).
+        private const double FugenSchluss = 0.05;
+
+        private static void FasseZusammen(List<Segment> segmente, int ab, TrassenFlaeche flaeche, Kontext ctx)
+        {
+            double kurzGrenze = KurzAnteil * Math.Min(ctx.NutzBreite, ctx.NutzHoehe);
+
+            bool geaendert = true;
+            while (geaendert)
+            {
+                geaendert = false;
+
+                var kandidaten = Enumerable.Range(ab, segmente.Count - ab)
+                    .Where(i => !segmente[i].ZuGross && Passpruefung.Abmessungen(segmente[i].Form).Lang <= kurzGrenze)
+                    .OrderBy(i => segmente[i].Flaeche)
+                    .ToList();
+
+                foreach (int i in kandidaten)
+                {
+                    var a = segmente[i];
+                    var aGross = Clipper.InflatePaths(a.Form, FugenSchluss, JoinType.Miter, EndType.Polygon, 20.0, Geo.Precision);
+                    var aBox = Clipper.GetBounds(aGross);
+
+                    int bestJ = -1;
+                    PathsD? bestForm = null;
+                    double bestWinkel = 0, bestFlaeche = double.MaxValue;
+
+                    for (int j = ab; j < segmente.Count; j++)
+                    {
+                        var b = segmente[j];
+                        if (j == i || b.ZuGross || b.Flaeche + a.Flaeche >= bestFlaeche)
+                            continue;
+
+                        var bBox = Clipper.GetBounds(b.Form);
+                        if (bBox.left > aBox.right || bBox.right < aBox.left || bBox.top > aBox.bottom || bBox.bottom < aBox.top)
+                            continue;
+
+                        var bGross = Clipper.InflatePaths(b.Form, FugenSchluss, JoinType.Miter, EndType.Polygon, 20.0, Geo.Precision);
+
+                        // Adjacent = the grown pieces overlap along the joint.
+                        if (Geo.Area(Clipper.Intersect(aGross, bGross, FillRule.NonZero, Geo.Precision)) < 1.0)
+                            continue;
+
+                        var vereint = Clipper.InflatePaths(
+                            Clipper.Union(aGross, bGross, FillRule.NonZero, Geo.Precision),
+                            -FugenSchluss, JoinType.Miter, EndType.Polygon, 20.0, Geo.Precision);
+
+                        if (Geo.BooleanParts(ClipType.Union, vereint, new PathsD()).Count != 1 ||
+                            !ctx.Passt(vereint, out double winkel))
+                            continue;
+
+                        bestJ = j;
+                        bestForm = vereint;
+                        bestWinkel = winkel;
+                        bestFlaeche = a.Flaeche + b.Flaeche;
+                    }
+
+                    if (bestForm == null)
+                        continue;
+
+                    // The merged piece takes the earlier position so that the
+                    // numbering still follows the track.
+                    int bleibt = Math.Min(i, bestJ), weg = Math.Max(i, bestJ);
+                    segmente[bleibt] = NeuesSegment(bestForm, flaeche, bestWinkel, false);
+                    segmente.RemoveAt(weg);
+                    geaendert = true;
+                    break;
+                }
+            }
         }
 
         // ---------------------------------------------------------
@@ -440,7 +528,13 @@ namespace DxfSegmenter.Core.Segmentierung
         private static Schnitt? ScanneEnde(Arbeitsteil teil, List<Station> run, int richtung, Kontext ctx, out PointD ort)
         {
             ort = run[0].P;
+
+            // The end station may lie exactly on an earlier cut, i.e. in the
+            // kerf outside the part; step slightly inwards so that the piece
+            // containing the start can be identified.
             PointD start = run[0].P;
+            for (double schritt = 0.5; schritt <= 3.0 && !Geo.Inside(teil.Form, start); schritt += 0.5)
+                start = run[0].P.Add(run[0].T.Mul(richtung * schritt));
             double halb = ctx.Diagonale + 10.0;
 
             var box = new RectD(start.x - halb, start.y - halb, start.x + halb, start.y + halb);

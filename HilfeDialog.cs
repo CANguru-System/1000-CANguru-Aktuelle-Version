@@ -207,6 +207,7 @@ namespace DxfSegmenter
             "F5 | Segmentieren und anordnen",
             "F6 | Nur neu anordnen",
             "Strg+E | Kacheln als DXF exportieren",
+            "Strg+P | Montageplan als PDF exportieren",
             "Strg+L | Lupe ein/aus",
             "F1 | Diese Hilfe öffnen / schließen",
 
@@ -222,7 +223,8 @@ namespace DxfSegmenter
             "# Export und Laser",
             "- Die Kacheldateien enthalten den Layer SCHNITT (Konturen zum Schneiden) und GRAVUR (Teilenummern zum Gravieren).",
             "- In der Lasersoftware SCHNITT als Schnitt und GRAVUR als schwache Linie oder Gravur einstellen; die Einheit ist Millimeter.",
-            "- Datei → Montageplan exportieren liefert alle nummerierten Teile an ihrer Einbaulage – als Vorlage für den Zusammenbau.",
+            "- Datei → Montageplan als DXF exportieren liefert alle nummerierten Teile an ihrer Einbaulage – als Vorlage für den Zusammenbau.",
+            "- Datei → Montageplan als PDF exportieren (Strg+P) erzeugt dasselbe als druckfertige DIN-A4-Seite; unter jeder Segmentnummer steht die Kachel, auf der das Teil liegt (z. B. „K3“).",
             "- Vor der ganzen Anlage ein Probestück schneiden (zwei Teile mit einem Verbinder) und bei Bedarf das Spiel anpassen.",
 
             "# Wenn etwas nicht stimmt",

@@ -10,6 +10,7 @@ namespace DxfSegmenter
         private ToolStripSeparator dateiSeparator1;
         private ToolStripMenuItem exportKachelnToolStripMenuItem;
         private ToolStripMenuItem exportMontageplanToolStripMenuItem;
+        private ToolStripMenuItem exportMontageplanPdfToolStripMenuItem;
         private ToolStripSeparator dateiSeparator2;
         private ToolStripMenuItem beendenToolStripMenuItem;
 
@@ -58,6 +59,7 @@ namespace DxfSegmenter
             dateiSeparator1 = new ToolStripSeparator();
             exportKachelnToolStripMenuItem = new ToolStripMenuItem();
             exportMontageplanToolStripMenuItem = new ToolStripMenuItem();
+            exportMontageplanPdfToolStripMenuItem = new ToolStripMenuItem();
             dateiSeparator2 = new ToolStripSeparator();
             beendenToolStripMenuItem = new ToolStripMenuItem();
             segmentierungToolStripMenuItem = new ToolStripMenuItem();
@@ -102,7 +104,7 @@ namespace DxfSegmenter
             //
             // dateiToolStripMenuItem
             //
-            dateiToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { openFileToolStripMenuItem, dateiSeparator1, exportKachelnToolStripMenuItem, exportMontageplanToolStripMenuItem, dateiSeparator2, beendenToolStripMenuItem });
+            dateiToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { openFileToolStripMenuItem, dateiSeparator1, exportKachelnToolStripMenuItem, exportMontageplanToolStripMenuItem, exportMontageplanPdfToolStripMenuItem, dateiSeparator2, beendenToolStripMenuItem });
             dateiToolStripMenuItem.Name = "dateiToolStripMenuItem";
             dateiToolStripMenuItem.Text = "&Datei";
             //
@@ -125,6 +127,13 @@ namespace DxfSegmenter
             exportMontageplanToolStripMenuItem.Name = "exportMontageplanToolStripMenuItem";
             exportMontageplanToolStripMenuItem.Text = "&Montageplan als DXF exportieren …";
             exportMontageplanToolStripMenuItem.Click += exportMontageplanToolStripMenuItem_Click;
+            //
+            // exportMontageplanPdfToolStripMenuItem
+            //
+            exportMontageplanPdfToolStripMenuItem.Name = "exportMontageplanPdfToolStripMenuItem";
+            exportMontageplanPdfToolStripMenuItem.ShortcutKeys = Keys.Control | Keys.P;
+            exportMontageplanPdfToolStripMenuItem.Text = "Montageplan als &PDF exportieren …";
+            exportMontageplanPdfToolStripMenuItem.Click += exportMontageplanPdfToolStripMenuItem_Click;
             //
             // beendenToolStripMenuItem
             //
