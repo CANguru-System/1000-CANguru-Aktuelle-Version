@@ -186,13 +186,16 @@ namespace DxfSegmenter.Core.Segmentierung
         // Cutting greedily from the ends leaves short remainders
         // where two cut sequences meet. Starting with the smallest
         // piece, every piece is joined with an adjacent piece of the
-        // same area if the union still fits a tile; this removes
-        // unnecessary joints. Of several candidates the smallest
+        // same area if the union still fits a tile and stays compact;
+        // this removes unnecessary joints. Of several candidates the smallest
         // union wins, so that short pieces are absorbed first.
         // ---------------------------------------------------------
 
         // Pieces up to this length (fraction of the shorter tile side) are merge candidates.
         private const double KurzAnteil = 0.6;
+
+        // Minimum share of its enclosing rectangle a merged piece must fill.
+        private const double MinFuellgrad = 0.5;
 
         // Gap used to close the kerf between two adjacent pieces (mm).
         private const double FugenSchluss = 0.05;
@@ -243,6 +246,12 @@ namespace DxfSegmenter.Core.Segmentierung
 
                         if (Geo.BooleanParts(ClipType.Union, vereint, new PathsD()).Count != 1 ||
                             !ctx.Passt(vereint, out double winkel))
+                            continue;
+
+                        // Bulky shapes (e.g. an L of two tracks) nest badly and
+                        // can cost a whole tile; keep such pieces separate.
+                        var (lang, kurz) = Passpruefung.Abmessungen(vereint);
+                        if (Geo.Area(vereint) < MinFuellgrad * lang * kurz)
                             continue;
 
                         bestJ = j;
