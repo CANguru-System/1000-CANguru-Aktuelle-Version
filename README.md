@@ -38,8 +38,9 @@ DXF Segmenter automates exactly that.
 - **Hidden track** (dotted in WinTrack: tunnels, staging yards) is processed like
   any other track.
 - **Smart segmentation** – cuts are always perpendicular to the track, as long as
-  the tile allows, never at an angle across another track, without thin webs or
-  tiny leftovers. Numbering follows the track.
+  the tile allows, never at an angle across another track, without thin webs.
+  Short leftover pieces are merged with a neighbour if the result still fits a
+  tile and stays compact. Numbering follows the track.
 - **Double-dovetail connectors** at every joint: both pieces get half a pocket,
   a separately cut symmetric connector locks them together.
 - **Nesting** – parts are rotated in 15° steps and packed bottom-left with a
@@ -72,16 +73,7 @@ See also [`DXFSEGMENTER/LIESMICH.txt`](DXFSEGMENTER/LIESMICH.txt).
 
 ## Build and run
 
-To create the release file (written to `DXFSEGMENTER`, which is not versioned;
-attach it to a GitHub release under the name `DxfSegmenter.exe`):
-
-```powershell
-dotnet publish DxfSegmenter.csproj -c Release -r win-x64 --self-contained true `
-  -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true `
-  -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o DXFSEGMENTER
-```
-
-Build from source:
+Build from source and start the program:
 
 ```powershell
 git clone https://github.com/CANguru-System/6000-DxfSegmenter.git
@@ -93,6 +85,15 @@ dotnet run
 Or open `DxfSegmenter.slnx` in Visual Studio 2026 and press F5.
 The repository contains a local `nuget.config` that restores packages from
 nuget.org only.
+
+To create the same single-file program as on the Releases page (written to
+`DXFSEGMENTER\DxfSegmenter.exe`):
+
+```powershell
+dotnet publish DxfSegmenter.csproj -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true `
+  -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o DXFSEGMENTER
+```
 
 ## Usage
 
@@ -157,13 +158,14 @@ The processing is a pipeline of independent stages (`Core/`):
 |---|---|---|
 | Read | `DxfConverter`, `TrackModel` | loads lines, arcs, texts and their colours |
 | Detect | `Trassen/TrassenErkennung` | joins edges into chains, estimates the width, determines the roadbed side, interpolates heights over a graph of all centre lines (harmonic interpolation), splits bands into 100 mm pieces and grows height-consistent areas |
-| Segment | `Segmentierung/TrassenSegmentierer` | cuts perpendicular to the centre lines from the ends inwards, checking every piece with `Passpruefung` (minimum-area rectangle must fit the tile); finally merges short leftover pieces with a neighbour where the union still fits |
+| Segment | `Segmentierung/TrassenSegmentierer` | cuts perpendicular to the centre lines from the ends inwards, checking every piece with `Passpruefung` (minimum-area rectangle must fit the tile); finally merges short leftover pieces with a neighbour where the union still fits and stays compact |
 | Connect | `Segmentierung/Verbinder` | finds joints geometrically and cuts the dovetail pockets |
 | Arrange | `Anordnung/Nester` | raster-based bottom-left nesting with 64-bit row masks |
 | Export | `Export/DxfExport`, `Export/Strichschrift`, `Export/PdfExport` | writes tile files and the assembly plan (DXF, or PDF written directly without a library) |
 
-The UI (`MainForm`, `TrackView`, `KachelView`, dialogs) is WinForms; both views
-derive from `Rendering/ZoomPanView`. Polygon operations use
+The UI (`MainForm`, `TrackView`, `KachelView`, `EinstellungenDialog`,
+`HilfeDialog`, `InfoDialog`) is WinForms; both views derive from
+`Rendering/ZoomPanView`, which also provides the magnifier. Polygon operations use
 [Clipper2](https://github.com/AngusJohnson/Clipper2), DXF I/O uses
 [IxMilia.Dxf](https://github.com/ixmilia/dxf).
 
@@ -174,28 +176,36 @@ derive from `Rendering/ZoomPanView`. Polygon operations use
 ## Project layout
 
 ```
+*.cs (root)       main window, views and dialogs (WinForms)
 Core/
   DxfConverter.cs, TrackModel.cs, Geo.cs, SegmenterSettings.cs
   Trassen/        roadbed detection and data model
   Segmentierung/  segmentation, fit test, connectors
   Anordnung/      nesting
-  Export/         DXF export and stroke font
-Rendering/        zoom/pan base view
+  Export/         DXF and PDF export, stroke font
+Rendering/        zoom/pan base view with magnifier
+Utils/            segment colours
 Resources/        program icon
-TEST/             sample WinTrack plans (Oval, oben, Bahnhof, SBH)
+TEST/
+  WinTrack_Export/      sample WinTrack plans (DXF) with preview images
+  KachelnFuerDenLaser/  the resulting tile files for the laser, per plan
+  Montageplaene/        the resulting assembly plans (PDF)
 DXFSEGMENTER/     release notes (LIESMICH.txt); the .exe is published as a GitHub release
 ```
 
 ## Results with the sample plans
 
+Default settings (tile 410 × 400 mm), files in `TEST/WinTrack_Export`:
+
 | Plan | Roadbed pieces | Connectors | Tiles |
 |---|---|---|---|
-| Oval (Märklin C track) | 11 | 11 | 3 |
-| Upper level with ramp (`oben.dxf`) | 14 | 12 | 3 |
-| Station with turnouts and crossing (`Bahnhof.dxf`) | 25 | 35 | 8 |
-| Staging yard with ramp (`SBH.dxf`) | 37 | 50 | 10 |
+| Branch line with ramp (`Nebenbahn.dxf`) | 9 | 10 | 3 |
+| Station with turnouts and crossing (`Bahnhof.dxf`) | 23 | 33 | 8 |
+| Staging yard with ramp (`SBH.dxf`) | 22 | 44 | 9 |
 
-Processing time is about one second per plan.
+Processing time is about one second per plan. The tile files and assembly plans
+produced from these plans are in `TEST/KachelnFuerDenLaser` and
+`TEST/Montageplaene`.
 
 ## Limitations
 
@@ -204,6 +214,10 @@ Processing time is about one second per plan.
   exactly between two tracks may be assigned to the wrong one.
 - Nesting typically reaches 50–60 % sheet utilisation with curved parts; manual
   tweaking in the tile view can sometimes save a sheet.
+- Cuts are always made across the track, never lengthwise between tracks. A
+  station board of many merged parallel tracks that is wider than the tile
+  cannot be split; the program reports it, and switching off *Lücken zwischen
+  Trassen schließen* in the settings keeps every track a separate board.
 
 ## Safety
 

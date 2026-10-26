@@ -43,8 +43,9 @@ Neu in 1.3.0:Weniger kurze Teile – Reststücke werden mit dem Nachbarteil
 Neu in 1.2.0: Hilfe zur Bedienung (F1).
 Neu in 1.1.0: Lupe.
 
-Beispielpläne liegen im Repository im Ordner TEST, die ausführliche
-Beschreibung in README.de.md.
+Beispielpläne liegen im Repository im Ordner TEST/WinTrack_Export, die
+damit erzeugten Kacheln und Montagepläne in TEST/KachelnFuerDenLaser und
+TEST/Montageplaene. Die ausführliche Beschreibung steht in README.de.md.
 
 Einstellungen werden unter %AppData%\DxfSegmenter gespeichert.
 
@@ -64,7 +65,8 @@ is contained in the single file. The user interface is in German.
 If Windows SmartScreen shows "Windows protected your PC" (the file is not
 code-signed), click "More info" and then "Run anyway".
 
-Sample plans: folder TEST in the repository. Full description: README.md.
+Sample plans: folder TEST/WinTrack_Export in the repository (results in
+TEST/KachelnFuerDenLaser and TEST/Montageplaene). Full description: README.md.
 
 License: MIT – see LICENSE in the repository.
 © 2026 CANguru

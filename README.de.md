@@ -1,10 +1,16 @@
-# 6000-DxfSegmenter
+# DXF Segmenter
+
+**Lasergeschnittene Trassen für die Modellbahn – direkt aus dem WinTrack-Gleisplan.**
 
 *English version: [README.md](README.md)*
 
-Zerlegt die Trassen (Sperrholz-Unterbau) eines WinTrack-Gleisplans in Teile,
-die in den Bauraum eines Lasercutters passen, verteilt sie platzsparend auf
-Kacheln und gibt je Kachel eine DXF-Datei zum Schneiden aus.
+Der DXF Segmenter liest einen als DXF exportierten Gleisplan aus
+[WinTrack](https://www.wintrack.de), erkennt die Trassen (die Sperrholzbretter,
+auf denen das Gleis in offener Rahmenbauweise liegt), zerlegt sie in Teile, die
+in den Bauraum eines Lasercutters passen, verbindet benachbarte Teile mit
+Schwalbenschwänzen und verteilt alles platzsparend auf möglichst wenige
+Laserplatten („Kacheln“). Heraus kommen je Kachel eine DXF-Datei für den Laser
+und ein Montageplan als DXF oder druckfertiges PDF.
 
 ## Herunterladen und starten (ohne Kompilieren)
 
@@ -15,6 +21,34 @@ Das fertige Programm steht auf der
 (Windows 10/11, 64 Bit). Warnt Windows SmartScreen, weil die Datei nicht
 signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“.
 Details in [`DXFSEGMENTER/LIESMICH.txt`](DXFSEGMENTER/LIESMICH.txt).
+
+## Selbst kompilieren
+
+Voraussetzungen: Windows 10/11 und das kostenlose
+[.NET 10 SDK](https://dotnet.microsoft.com/download).
+
+```powershell
+git clone https://github.com/CANguru-System/6000-DxfSegmenter.git
+cd 6000-DxfSegmenter
+dotnet build
+dotnet run
+```
+
+Alternativ `DxfSegmenter.slnx` in Visual Studio 2026 öffnen und F5 drücken.
+Die benötigten Bibliotheken (Clipper2, IxMilia.Dxf) lädt `dotnet` beim ersten
+Bauen automatisch von nuget.org; die beiliegende `nuget.config` legt diese
+Quelle fest.
+
+Dieselbe Programmdatei wie auf der Release-Seite (eine einzige `.exe`, ohne
+.NET-Installation lauffähig) entsteht mit:
+
+```powershell
+dotnet publish DxfSegmenter.csproj -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true `
+  -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o DXFSEGMENTER
+```
+
+Das Ergebnis liegt danach in `DXFSEGMENTER\DxfSegmenter.exe`.
 
 ## Bedienung
 
@@ -42,6 +76,33 @@ Umschalt+Mausrad ändert die Vergrößerung (1,5- bis 10-fach).
 **Hilfe → Bedienung** (F1) öffnet eine Kurzanleitung mit allen Maus- und
 Tastenbefehlen; das Fenster kann neben dem Programm geöffnet bleiben.
 
+In der Lasersoftware dem Layer `SCHNITT` die Schneidparameter und dem Layer
+`GRAVUR` eine schwache Linien- oder Gravureinstellung zuordnen. Vor der ganzen
+Anlage einen Probeschnitt machen (zwei Teile mit einem Verbinder) und bei Bedarf
+das Spiel des Verbinders anpassen.
+
+## Beispielpläne
+
+Im Ordner `TEST` liegen drei WinTrack-Pläne zum Ausprobieren sowie die damit
+erzeugten Ergebnisse:
+
+```
+TEST/
+  WinTrack_Export/      Beispielpläne (DXF) mit Vorschaubildern
+  KachelnFuerDenLaser/  die erzeugten Kacheldateien für den Laser, je Plan
+  Montageplaene/        die erzeugten Montagepläne (PDF)
+```
+
+Ergebnisse mit den Standardeinstellungen (Kachel 410 × 400 mm):
+
+| Plan | Trassenteile | Verbinder | Kacheln |
+|---|---|---|---|
+| Nebenbahn mit Rampe (`Nebenbahn.dxf`) | 9 | 10 | 3 |
+| Bahnhof mit Weichen und Kreuzung (`Bahnhof.dxf`) | 23 | 33 | 8 |
+| Schattenbahnhof mit Rampe (`SBH.dxf`) | 22 | 44 | 9 |
+
+Die Rechenzeit beträgt etwa eine Sekunde je Plan.
+
 ## Erwartete DXF-Struktur (WinTrack-Export)
 
 | Farbe (ACI) | Bedeutung                                      |
@@ -68,7 +129,9 @@ Die Farben sind in den Einstellungen änderbar.
   Bahnhof) werden zu einem Brett zusammengefasst.
 - **Segmentierung** (`Core/Segmentierung`): Schnitte quer zur Gleismitte,
   von den Enden her so lang wie möglich; keine Schnitte, die ein anderes Gleis
-  schräg kreuzen, keine Kleinstreste und dünnen Stege.
+  schräg kreuzen, keine dünnen Stege. Kurze Reststücke werden zum Schluss mit
+  einem Nachbarteil zusammengelegt, wenn das Ergebnis auf eine Kachel passt und
+  kompakt bleibt.
 - **Verbinder** (`Core/Segmentierung/Verbinder.cs`): An jeder Stoßstelle
   zweier Teile erhalten beide je eine halbe Schwalbenschwanz-Aussparung; ein
   symmetrisches Verbinderstück (in der Fuge schmal, an den Enden breit) wird
@@ -79,9 +142,34 @@ Die Farben sind in den Einstellungen änderbar.
   Layer `VERBINDER` an ihrer Einbaustelle.
 - **Anordnung** (`Core/Anordnung`): Rasterbasiertes Bottom-Left-Nesting mit
   Drehungen in 15°-Schritten und garantiertem Teileabstand.
+- **Export** (`Core/Export`): Kacheldateien und Montageplan als DXF, der
+  Montageplan zusätzlich als PDF (ohne fremde Bibliothek direkt geschrieben).
+
+## Grenzen
+
+- Zugeschnitten auf den DXF-Export von WinTrack; andere Programme funktionieren,
+  wenn die Trassenränder als Linien einer eigenen Farbe vorliegen.
+- Die Höhenauswertung ist nur so gut wie die Höhenmarken; eine Marke genau
+  zwischen zwei Gleisen kann dem falschen zugeordnet werden.
+- Die automatische Anordnung erreicht bei gebogenen Teilen meist 50–60 %
+  Plattenausnutzung; von Hand lässt sich manchmal eine Platte einsparen.
+- Geschnitten wird stets quer zum Gleis, nie längs zwischen zwei Gleisen. Ein
+  Bahnhofsbrett aus vielen zusammengefassten Gleisen, das breiter ist als die
+  Kachel, lässt sich daher nicht zerlegen; das Programm meldet es, und
+  „Lücken zwischen Trassen schließen“ auszuschalten hilft.
+
+## Sicherheit
+
+Beim Lasern von Holz entstehen Rauch und Brandgefahr. Für eine gute Absaugung
+sorgen, eine zur Wellenlänge passende Schutzbrille tragen und das Gerät nie
+unbeaufsichtigt laufen lassen.
 
 ## Lizenz
 
 Veröffentlicht unter der [MIT-Lizenz](LICENSE). Die verwendeten Bibliotheken
 Clipper2 (Boost Software License 1.0) und IxMilia.Dxf (MIT) behalten ihre
 eigenen Lizenzen.
+
+---
+
+© 2026 CANguru
