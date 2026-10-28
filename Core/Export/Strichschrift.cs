@@ -5,7 +5,7 @@ using Clipper2Lib;
 namespace DxfSegmenter.Core.Export
 {
     /// <summary>
-    /// Simple single-stroke font for digits.
+    /// Simple single-stroke font for digits (plus "-" and "M" for foam rubber pieces).
     /// </summary>
     /// <remarks>
     /// Laser software often does not import DXF TEXT entities reliably, so
@@ -31,6 +31,7 @@ namespace DxfSegmenter.Core.Export
             ['8'] = new[] { new double[] { 0, 0, 0.6, 0, 0.6, 1, 0, 1, 0, 0 }, new double[] { 0, 0.5, 0.6, 0.5 } },
             ['9'] = new[] { new double[] { 0.6, 0.5, 0, 0.5, 0, 1, 0.6, 1, 0.6, 0, 0, 0 } },
             ['-'] = new[] { new double[] { 0.1, 0.5, 0.5, 0.5 } },
+            ['M'] = new[] { new double[] { 0, 0, 0, 1, 0.3, 0.5, 0.6, 1, 0.6, 0 } },
         };
 
         public static double TextBreite(string text, double hoehe) =>

@@ -29,6 +29,7 @@ namespace DxfSegmenter
         private TrackModel? _model;
         private TrassenNetz? _netz;
         private List<Segment> _segmente = new();
+        private List<Segment> _moosgummi = new();
 
         public event EventHandler<Segment?>? SegmentGewaehlt;
 
@@ -53,6 +54,9 @@ namespace DxfSegmenter
         [DefaultValue(true)]
         public bool ShowHoehen { get; set; } = true;
 
+        [DefaultValue(true)]
+        public bool ShowMoosgummi { get; set; } = true;
+
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color RawLineColor { get; set; } = Color.FromArgb(120, 120, 120);
 
@@ -73,6 +77,7 @@ namespace DxfSegmenter
             _model = model;
             _netz = null;
             _segmente = new List<Segment>();
+            _moosgummi = new List<Segment>();
             AusgewaehltesSegment = null;
             FitToWindow();
         }
@@ -85,6 +90,13 @@ namespace DxfSegmenter
             if (AusgewaehltesSegment != null && !_segmente.Contains(AusgewaehltesSegment))
                 AusgewaehltesSegment = null;
 
+            Invalidate();
+        }
+
+        /// <summary>Foam rubber pieces drawn as outlines over the roadbed (see <see cref="ShowMoosgummi"/>).</summary>
+        public void SetMoosgummi(List<Segment>? moosgummi)
+        {
+            _moosgummi = moosgummi ?? new List<Segment>();
             Invalidate();
         }
 
@@ -125,6 +137,9 @@ namespace DxfSegmenter
                 DrawSegmente(graphics);
 
             DrawRawGeometry(graphics);
+
+            if (ShowMoosgummi && _moosgummi.Count > 0)
+                DrawMoosgummi(graphics);
 
             if (ShowMittellinien && _netz != null)
                 DrawMittellinien(graphics);
@@ -236,6 +251,21 @@ namespace DxfSegmenter
             }
         }
 
+        // Foam rubber pieces: dashed dark outline over the roadbed, so that
+        // their joints can be compared with the roadbed joints.
+        private void DrawMoosgummi(Graphics graphics)
+        {
+            using var pen = new Pen(Color.FromArgb(30, 30, 30), 1.2f) { DashStyle = DashStyle.Dash };
+            using var brush = new SolidBrush(Color.FromArgb(45, 40, 40, 40));
+
+            foreach (var seg in _moosgummi)
+            {
+                using var gp = CreatePath(seg.Form);
+                graphics.FillPath(brush, gp);
+                graphics.DrawPath(pen, gp);
+            }
+        }
+
         private void DrawSegmentNummern(Graphics graphics)
         {
             using var font = new Font(Font, FontStyle.Bold);
@@ -243,7 +273,7 @@ namespace DxfSegmenter
             foreach (var seg in _segmente.Where(s => !s.IstVerbinder))
             {
                 var p = WorldToScreen(seg.Beschriftung);
-                string text = seg.Nummer.ToString();
+                string text = seg.Bezeichnung;
                 var size = graphics.MeasureString(text, font);
                 graphics.DrawString(text, font, Brushes.Black, p.X - size.Width / 2, p.Y - size.Height / 2);
             }
@@ -290,6 +320,9 @@ namespace DxfSegmenter
                 int verbinder = _segmente.Count(x => x.IstVerbinder);
                 information += $"   Segmente: {_segmente.Count - verbinder}   Verbinder: {verbinder}";
             }
+
+            if (_moosgummi.Count > 0)
+                information += $"   Moosgummi: {_moosgummi.Count}";
 
             if (AusgewaehltesSegment is { } s)
             {

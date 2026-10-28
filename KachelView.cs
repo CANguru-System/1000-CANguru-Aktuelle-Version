@@ -48,6 +48,14 @@ namespace DxfSegmenter
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Segment? AusgewaehltesSegment { get; private set; }
 
+        /// <summary>Hint shown while the view is empty.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public string LeerText { get; set; } = "Noch keine Segmente. Menü „Segmentierung“ → „Segmentieren und anordnen“ (F5).";
+
+        /// <summary>Background of an occupied tile (wood or foam rubber sheet).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public Color PlattenFarbe { get; set; } = Color.FromArgb(250, 244, 230);
+
         public int KachelAnzahl =>
             _segmente.Where(s => s.IstPlatziert).Select(s => s.Kachel + 1).DefaultIfEmpty(0).Max();
 
@@ -342,8 +350,7 @@ namespace DxfSegmenter
         protected override bool HatInhalt => _segmente.Count > 0;
 
         protected override void ZeichneLeer(Graphics graphics) =>
-            graphics.DrawString("Noch keine Segmente. Menü „Segmentierung“ → „Segmentieren und anordnen“ (F5).",
-                Font, Brushes.Gray, new PointF(10, 10));
+            graphics.DrawString(LeerText, Font, Brushes.Gray, new PointF(10, 10));
 
         protected override void ZeichneInhalt(Graphics g)
         {
@@ -352,7 +359,7 @@ namespace DxfSegmenter
             using var rahmen = new Pen(Color.FromArgb(60, 60, 60), 1.5f);
             using var leerRahmen = new Pen(Color.Gray, 1.0f) { DashStyle = DashStyle.Dash };
             using var nutz = new Pen(Color.FromArgb(160, 160, 160), 1.0f) { DashStyle = DashStyle.Dot };
-            using var holz = new SolidBrush(Color.FromArgb(250, 244, 230));
+            using var holz = new SolidBrush(PlattenFarbe);
 
             for (int k = 0; k < AnzeigeKacheln; k++)
             {
@@ -378,6 +385,7 @@ namespace DxfSegmenter
             using var auswahlPen = new Pen(Color.Black, 3.0f);
             using var auswahlKonfliktPen = new Pen(Color.Black, 1.0f) { DashStyle = DashStyle.Dash };
             using var font = new Font(Font, FontStyle.Bold);
+            using var hilfslinie = new Pen(Color.FromArgb(30, 140, 30), 1.0f);
 
             foreach (var seg in _segmente.Where(s => s.IstPlatziert))
             {
@@ -397,9 +405,16 @@ namespace DxfSegmenter
                 if (seg.IstVerbinder)
                     continue;
 
+                // Guide lines for the foam rubber, as they will be engraved.
+                foreach (var linie in Geo.Transform(seg.Hilfslinien, seg.Schwerpunkt, seg.Winkel,
+                             seg.Position.Add(Ursprung(seg.Kachel))).Where(l => l.Count > 1))
+                {
+                    g.DrawLines(hilfslinie, linie.Select(WorldToScreen).ToArray());
+                }
+
                 var p = WorldToScreen(Geo.Transform(seg.Beschriftung, seg.Schwerpunkt, seg.Winkel,
                     seg.Position.Add(Ursprung(seg.Kachel))));
-                string text = seg.Nummer.ToString();
+                string text = seg.Bezeichnung;
                 var size = g.MeasureString(text, font);
                 g.DrawString(text, font, Brushes.Black, p.X - size.Width / 2, p.Y - size.Height / 2);
             }
@@ -410,7 +425,10 @@ namespace DxfSegmenter
             int belegt = KachelAnzahl;
             int nichtPlatziert = _segmente.Count(s => !s.IstPlatziert);
             int verbinder = _segmente.Count(s => s.IstVerbinder);
-            string info = $"Kacheln: {belegt}   Segmente: {_segmente.Count - verbinder}   Verbinder: {verbinder}";
+            string teile = _segmente.Any(s => s.IstMoosgummi) ? "Moosgummiteile" : "Segmente";
+            string info = $"Kacheln: {belegt}   {teile}: {_segmente.Count - verbinder}";
+            if (verbinder > 0)
+                info += $"   Verbinder: {verbinder}";
             if (nichtPlatziert > 0)
                 info += $"   Nicht platziert: {nichtPlatziert}";
             if (_konflikte.Count > 0)

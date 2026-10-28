@@ -20,6 +20,14 @@ namespace DxfSegmenter
         private ToolStripSeparator segmentierungSeparator1;
         private ToolStripMenuItem einstellungenToolStripMenuItem;
 
+        private ToolStripMenuItem moosgummiToolStripMenuItem;
+        private ToolStripMenuItem moosgummiEinstellungenToolStripMenuItem;
+        private ToolStripMenuItem moosgummiBerechnenToolStripMenuItem;
+        private ToolStripSeparator moosgummiSeparator1;
+        private ToolStripMenuItem exportMoosgummiToolStripMenuItem;
+        private ToolStripMenuItem exportMoosgummiPdfToolStripMenuItem;
+        private ToolStripMenuItem moosgummiAnzeigenToolStripMenuItem;
+
         private ToolStripMenuItem ansichtToolStripMenuItem;
         private ToolStripMenuItem trassenflaecheToolStripMenuItem;
         private ToolStripMenuItem segmenteToolStripMenuItem;
@@ -37,8 +45,10 @@ namespace DxfSegmenter
         private TabControl tabControl1;
         private TabPage tabPlan;
         private TabPage tabKacheln;
+        private TabPage tabMoosgummi;
         private TrackView trackView1;
         private KachelView kachelView1;
+        private KachelView kachelViewMoosgummi;
 
         private StatusStrip statusStrip1;
         private ToolStripStatusLabel statusLabel;
@@ -67,6 +77,13 @@ namespace DxfSegmenter
             anordnenToolStripMenuItem = new ToolStripMenuItem();
             segmentierungSeparator1 = new ToolStripSeparator();
             einstellungenToolStripMenuItem = new ToolStripMenuItem();
+            moosgummiToolStripMenuItem = new ToolStripMenuItem();
+            moosgummiEinstellungenToolStripMenuItem = new ToolStripMenuItem();
+            moosgummiBerechnenToolStripMenuItem = new ToolStripMenuItem();
+            moosgummiSeparator1 = new ToolStripSeparator();
+            exportMoosgummiToolStripMenuItem = new ToolStripMenuItem();
+            exportMoosgummiPdfToolStripMenuItem = new ToolStripMenuItem();
+            moosgummiAnzeigenToolStripMenuItem = new ToolStripMenuItem();
             ansichtToolStripMenuItem = new ToolStripMenuItem();
             trassenflaecheToolStripMenuItem = new ToolStripMenuItem();
             segmenteToolStripMenuItem = new ToolStripMenuItem();
@@ -84,6 +101,8 @@ namespace DxfSegmenter
             trackView1 = new TrackView();
             tabKacheln = new TabPage();
             kachelView1 = new KachelView();
+            tabMoosgummi = new TabPage();
+            kachelViewMoosgummi = new KachelView();
             statusStrip1 = new StatusStrip();
             statusLabel = new ToolStripStatusLabel();
             hinweisLabel = new ToolStripStatusLabel();
@@ -91,12 +110,13 @@ namespace DxfSegmenter
             tabControl1.SuspendLayout();
             tabPlan.SuspendLayout();
             tabKacheln.SuspendLayout();
+            tabMoosgummi.SuspendLayout();
             statusStrip1.SuspendLayout();
             SuspendLayout();
             //
             // menuStrip1
             //
-            menuStrip1.Items.AddRange(new ToolStripItem[] { dateiToolStripMenuItem, segmentierungToolStripMenuItem, ansichtToolStripMenuItem, hilfeToolStripMenuItem });
+            menuStrip1.Items.AddRange(new ToolStripItem[] { dateiToolStripMenuItem, segmentierungToolStripMenuItem, moosgummiToolStripMenuItem, ansichtToolStripMenuItem, hilfeToolStripMenuItem });
             menuStrip1.Location = new Point(0, 0);
             menuStrip1.Name = "menuStrip1";
             menuStrip1.Size = new Size(1200, 24);
@@ -167,9 +187,50 @@ namespace DxfSegmenter
             einstellungenToolStripMenuItem.Text = "&Einstellungen …";
             einstellungenToolStripMenuItem.Click += einstellungenToolStripMenuItem_Click;
             //
+            // moosgummiToolStripMenuItem
+            //
+            moosgummiToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { moosgummiBerechnenToolStripMenuItem, moosgummiEinstellungenToolStripMenuItem, moosgummiSeparator1, exportMoosgummiToolStripMenuItem, exportMoosgummiPdfToolStripMenuItem });
+            moosgummiToolStripMenuItem.Name = "moosgummiToolStripMenuItem";
+            moosgummiToolStripMenuItem.Text = "&Moosgummi";
+            //
+            // moosgummiBerechnenToolStripMenuItem
+            //
+            moosgummiBerechnenToolStripMenuItem.Name = "moosgummiBerechnenToolStripMenuItem";
+            moosgummiBerechnenToolStripMenuItem.ShortcutKeys = Keys.F7;
+            moosgummiBerechnenToolStripMenuItem.Text = "Moosgummi neu &berechnen";
+            moosgummiBerechnenToolStripMenuItem.Click += moosgummiBerechnenToolStripMenuItem_Click;
+            //
+            // moosgummiEinstellungenToolStripMenuItem
+            //
+            moosgummiEinstellungenToolStripMenuItem.Name = "moosgummiEinstellungenToolStripMenuItem";
+            moosgummiEinstellungenToolStripMenuItem.Text = "&Einstellungen Moosgummi …";
+            moosgummiEinstellungenToolStripMenuItem.Click += moosgummiEinstellungenToolStripMenuItem_Click;
+            //
+            // exportMoosgummiToolStripMenuItem
+            //
+            exportMoosgummiToolStripMenuItem.Name = "exportMoosgummiToolStripMenuItem";
+            exportMoosgummiToolStripMenuItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.E;
+            exportMoosgummiToolStripMenuItem.Text = "Moosgummi-&Kacheln als DXF exportieren …";
+            exportMoosgummiToolStripMenuItem.Click += exportMoosgummiToolStripMenuItem_Click;
+            //
+            // exportMoosgummiPdfToolStripMenuItem
+            //
+            exportMoosgummiPdfToolStripMenuItem.Name = "exportMoosgummiPdfToolStripMenuItem";
+            exportMoosgummiPdfToolStripMenuItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.P;
+            exportMoosgummiPdfToolStripMenuItem.Text = "Montageplan Moosgummi als &PDF exportieren …";
+            exportMoosgummiPdfToolStripMenuItem.Click += exportMoosgummiPdfToolStripMenuItem_Click;
+            //
+            // moosgummiAnzeigenToolStripMenuItem
+            //
+            moosgummiAnzeigenToolStripMenuItem.Name = "moosgummiAnzeigenToolStripMenuItem";
+            moosgummiAnzeigenToolStripMenuItem.Checked = true;
+            moosgummiAnzeigenToolStripMenuItem.CheckOnClick = true;
+            moosgummiAnzeigenToolStripMenuItem.Text = "M&oosgummi im Gleisplan";
+            moosgummiAnzeigenToolStripMenuItem.CheckedChanged += ansichtOption_CheckedChanged;
+            //
             // ansichtToolStripMenuItem
             //
-            ansichtToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { trassenflaecheToolStripMenuItem, segmenteToolStripMenuItem, mittellinienToolStripMenuItem, hoehenToolStripMenuItem, ansichtSeparator1, lupeToolStripMenuItem, hinweiseToolStripMenuItem });
+            ansichtToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { trassenflaecheToolStripMenuItem, segmenteToolStripMenuItem, mittellinienToolStripMenuItem, hoehenToolStripMenuItem, moosgummiAnzeigenToolStripMenuItem, ansichtSeparator1, lupeToolStripMenuItem, hinweiseToolStripMenuItem });
             ansichtToolStripMenuItem.Name = "ansichtToolStripMenuItem";
             ansichtToolStripMenuItem.Text = "A&nsicht";
             //
@@ -241,6 +302,7 @@ namespace DxfSegmenter
             //
             tabControl1.Controls.Add(tabPlan);
             tabControl1.Controls.Add(tabKacheln);
+            tabControl1.Controls.Add(tabMoosgummi);
             tabControl1.Dock = DockStyle.Fill;
             tabControl1.Location = new Point(0, 24);
             tabControl1.Name = "tabControl1";
@@ -273,6 +335,19 @@ namespace DxfSegmenter
             kachelView1.Dock = DockStyle.Fill;
             kachelView1.Name = "kachelView1";
             kachelView1.TabIndex = 0;
+            //
+            // tabMoosgummi
+            //
+            tabMoosgummi.Controls.Add(kachelViewMoosgummi);
+            tabMoosgummi.Name = "tabMoosgummi";
+            tabMoosgummi.Text = "Moosgummi";
+            tabMoosgummi.UseVisualStyleBackColor = true;
+            //
+            // kachelViewMoosgummi
+            //
+            kachelViewMoosgummi.Dock = DockStyle.Fill;
+            kachelViewMoosgummi.Name = "kachelViewMoosgummi";
+            kachelViewMoosgummi.TabIndex = 0;
             //
             // statusStrip1
             //
@@ -310,6 +385,7 @@ namespace DxfSegmenter
             tabControl1.ResumeLayout(false);
             tabPlan.ResumeLayout(false);
             tabKacheln.ResumeLayout(false);
+            tabMoosgummi.ResumeLayout(false);
             statusStrip1.ResumeLayout(false);
             statusStrip1.PerformLayout();
             ResumeLayout(false);

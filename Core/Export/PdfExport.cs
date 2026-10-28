@@ -36,13 +36,21 @@ namespace DxfSegmenter.Core.Export
             (0.84, 0.79, 0.93), (0.95, 0.93, 0.68), (0.72, 0.90, 0.90), (0.90, 0.82, 0.74)
         };
 
-        /// <summary>Writes the assembly plan of all segments to <paramref name="pfad"/>.</summary>
+        /// <summary>
+        /// Writes the assembly plan of all segments to <paramref name="pfad"/>.
+        /// For the foam rubber plan the roadbed pieces can be passed as
+        /// <paramref name="unterlage"/>; they are drawn as light outlines.
+        /// </summary>
         public static void ExportiereMontageplan(
             TrackModel model,
             IReadOnlyList<Segment> segmente,
-            string pfad)
+            string pfad,
+            IReadOnlyList<Segment>? unterlage = null)
         {
-            var box = Clipper.GetBounds(new PathsD(segmente.SelectMany(s => s.Form)));
+            unterlage ??= Array.Empty<Segment>();
+            bool moosgummi = segmente.Any(x => x.IstMoosgummi);
+
+            var box = Clipper.GetBounds(new PathsD(segmente.Concat(unterlage).SelectMany(s => s.Form)));
             if (box.Width <= 0 || box.Height <= 0)
                 throw new InvalidOperationException("Keine Segmente zum Exportieren vorhanden.");
 
@@ -80,7 +88,18 @@ namespace DxfSegmenter.Core.Export
                 s.Append("S\n");
             }
 
-            // --- Roadbed pieces: filled, dark outline ---
+            // --- Underlying roadbed pieces (foam rubber plan only) ---
+            if (unterlage.Count > 0)
+            {
+                s.Append("0.97 0.94 0.88 rg 0.6 0.45 0.3 RG 0.4 w\n");
+                foreach (var seg in unterlage.Where(x => !x.IstVerbinder))
+                {
+                    Pfade(s, seg.Form, P);
+                    s.Append("B*\n");
+                }
+            }
+
+            // --- Pieces: filled, dark outline ---
             s.Append("0.2 G 0.6 w\n");
             var farbe = Faerbe(segmente.Where(x => !x.IstVerbinder).ToList());
             foreach (var seg in segmente.Where(x => !x.IstVerbinder))
@@ -99,6 +118,16 @@ namespace DxfSegmenter.Core.Export
                 s.Append("B*\n");
             }
 
+            // --- Guide lines for the foam rubber (green, thin) ---
+            s.Append("0.1 0.55 0.1 RG 0.35 w\n");
+            foreach (var linie in segmente.SelectMany(x => x.Hilfslinien).Where(l => l.Count > 1))
+            {
+                Bewege(s, P(linie[0].x, linie[0].y));
+                foreach (var q in linie.Skip(1))
+                    Linie(s, P(q.x, q.y));
+                s.Append("S\n");
+            }
+
             // --- Numbers and tiles ---
             var kachelNr = KachelNummern(segmente);
             s.Append("0 g\n");
@@ -109,7 +138,7 @@ namespace DxfSegmenter.Core.Export
 
                 // Text height from the free space inside the piece, 4–11 pt.
                 double groesse = Math.Clamp(frei * massstab * 1.1, 4.0, 11.0);
-                string nummer = seg.Nummer.ToString(CultureInfo.InvariantCulture);
+                string nummer = seg.Bezeichnung;
                 string kachel = kachelNr.TryGetValue(seg.Kachel, out int k) ? $"K{k}" : "–";
 
                 Text(s, nummer, x, y + 0.05 * groesse, groesse, fett: true);
@@ -120,10 +149,13 @@ namespace DxfSegmenter.Core.Export
             int teile = segmente.Count(x => !x.IstVerbinder);
             int verbinder = segmente.Count - teile;
             double verhaeltnis = 1.0 / (massstab * MmProPunkt);
-            string kopf1 = $"Montageplan  {Path.GetFileName(model.FileName)}";
-            string kopf2 = $"{teile} Trassenteile, {verbinder} Verbinder, {kachelNr.Count} Kachel(n)   " +
-                           $"Maßstab ca. 1:{verhaeltnis:F0}   Zahl = Segmentnummer, K = Kachel   " +
-                           DateTime.Now.ToString("dd.MM.yyyy", CultureInfo.GetCultureInfo("de-DE"));
+            string datum = DateTime.Now.ToString("dd.MM.yyyy", CultureInfo.GetCultureInfo("de-DE"));
+            string kopf1 = (moosgummi ? "Montageplan Moosgummi  " : "Montageplan  ") + Path.GetFileName(model.FileName);
+            string kopf2 = moosgummi
+                ? $"{teile} Moosgummiteile auf {kachelNr.Count} Kachel(n)   Maßstab ca. 1:{verhaeltnis:F0}   " +
+                  $"M-Nummer = Moosgummiteil, K = Moosgummi-Kachel, hell = Holztrasse   {datum}"
+                : $"{teile} Trassenteile, {verbinder} Verbinder, {kachelNr.Count} Kachel(n)   " +
+                  $"Maßstab ca. 1:{verhaeltnis:F0}   Zahl = Segmentnummer, K = Kachel   {datum}";
             double kopfY = seiteH - Rand - 12;
             TextLinks(s, kopf1, Rand, kopfY, 13, fett: true);
             TextLinks(s, kopf2, Rand, kopfY - 15, 8.5, fett: false);
@@ -214,7 +246,7 @@ namespace DxfSegmenter.Core.Export
         }
 
         private static double TextBreite(string text) =>
-            text.Sum(c => char.IsDigit(c) ? 0.556 : c == 'K' ? 0.667 : 0.5);
+            text.Sum(c => char.IsDigit(c) ? 0.556 : c == 'K' ? 0.667 : c == 'M' ? 0.833 : 0.5);
 
         // ---------------------------------------------------------
         // PDF FILE STRUCTURE

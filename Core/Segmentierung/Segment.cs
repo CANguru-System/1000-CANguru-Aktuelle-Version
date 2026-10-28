@@ -9,7 +9,10 @@ namespace DxfSegmenter.Core.Segmentierung
         Trasse,
 
         /// <summary>A double-dovetail connector joining two roadbed pieces.</summary>
-        Verbinder
+        Verbinder,
+
+        /// <summary>A piece of the foam rubber strip laid between roadbed and track.</summary>
+        Moosgummi
     }
 
     /// <summary>
@@ -29,6 +32,20 @@ namespace DxfSegmenter.Core.Segmentierung
         public SegmentArt Art { get; init; } = SegmentArt.Trasse;
 
         public bool IstVerbinder => Art == SegmentArt.Verbinder;
+
+        public bool IstMoosgummi => Art == SegmentArt.Moosgummi;
+
+        /// <summary>Prefix of the label, e.g. "M" for foam rubber pieces.</summary>
+        public string Praefix { get; init; } = "";
+
+        /// <summary>Label shown in the views and engraved on the part, e.g. "12" or "M12".</summary>
+        public string Bezeichnung => Praefix + Nummer;
+
+        /// <summary>
+        /// Open guide lines to engrave on the part (layout coordinates), e.g.
+        /// the edges of the foam rubber strip on a roadbed piece.
+        /// </summary>
+        public PathsD Hilfslinien { get; set; } = new();
 
         /// <summary>Id of the roadbed area this part was cut from.</summary>
         public int FlaecheId { get; init; }
@@ -89,6 +106,8 @@ namespace DxfSegmenter.Core.Segmentierung
             {
                 Nummer = Nummer,
                 Art = Art,
+                Praefix = Praefix,
+                Hilfslinien = Hilfslinien,
                 FlaecheId = FlaecheId,
                 Form = form,
                 Schwerpunkt = Geo.Centroid(form),
@@ -99,6 +118,28 @@ namespace DxfSegmenter.Core.Segmentierung
                 HoeheMin = HoeheMin,
                 HoeheMax = HoeheMax
             };
+
+        /// <summary>Copy of this part as another kind of part (e.g. foam rubber), keeping shape and number.</summary>
+        public Segment Als(SegmentArt art, string praefix) =>
+            new Segment
+            {
+                Nummer = Nummer,
+                Art = art,
+                Praefix = praefix,
+                FlaecheId = FlaecheId,
+                Form = Form,
+                Schwerpunkt = Schwerpunkt,
+                Flaeche = Flaeche,
+                PassWinkel = PassWinkel,
+                ZuGross = ZuGross,
+                QuerBreite = QuerBreite,
+                HoeheMin = HoeheMin,
+                HoeheMax = HoeheMax
+            };
+
+        /// <summary>The guide lines transformed into tile coordinates.</summary>
+        public PathsD HilfslinienAufKachel() =>
+            Geo.Transform(Hilfslinien, Schwerpunkt, Winkel, Position);
 
         /// <summary>The shape transformed into tile coordinates.</summary>
         public PathsD FormAufKachel() =>

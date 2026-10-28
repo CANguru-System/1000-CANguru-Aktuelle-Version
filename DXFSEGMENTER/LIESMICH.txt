@@ -34,7 +34,11 @@ Umschalt+Mausrad ändert die Vergrößerung.
 Eine ausführliche Kurzanleitung mit allen Maus- und Tastenbefehlen
 öffnet Hilfe -> Bedienung (F1).
 
-Neu in 1.3.1: Teile werden nur noch zusammengelegt, wenn das Ergebnis
+Neu in 1.4.0: Moosgummi-Trittschalldämmung – Streifen unter den Gleisen werden
+             mit zerlegt und auf eigenen Kacheln angeordnet (Menü
+             „Moosgummi“), Klebelinien auf den Holztrassen (Layer
+             HILFSLINIEN). Nur EVA- oder PE-Moosgummi lasern!
+Neu in 1.3.1:Teile werden nur noch zusammengelegt, wenn das Ergebnis
              kompakt bleibt – sperrige Formen kosteten sonst eine Kachel.
 Neu in 1.3.0:Weniger kurze Teile – Reststücke werden mit dem Nachbarteil
              zusammengelegt, wenn beide gemeinsam auf eine Kachel passen.

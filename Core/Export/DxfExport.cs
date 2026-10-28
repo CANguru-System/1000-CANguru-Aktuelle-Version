@@ -19,6 +19,7 @@ namespace DxfSegmenter.Core.Export
     /// <item>SCHNITT – contours to cut</item>
     /// <item>GRAVUR – segment numbers to engrave</item>
     /// <item>KACHEL – tile frame (optional, must not be cut!)</item>
+    /// <item>HILFSLINIEN – guide lines for gluing the foam rubber (engrave lightly, do not cut!)</item>
     /// </list>
     /// Assembly plan: all segments at their installed position with numbers,
     /// connectors on layer VERBINDER, and the original track plan on layer
@@ -31,6 +32,7 @@ namespace DxfSegmenter.Core.Export
         private const string LayerKachel = "KACHEL";
         private const string LayerGleis = "GLEISPLAN";
         private const string LayerVerbinder = "VERBINDER";
+        private const string LayerHilfslinien = "HILFSLINIEN";
 
         /// <summary>
         /// Writes one DXF per used tile, named "&lt;base&gt;_KachelNN.dxf" next to
@@ -62,8 +64,11 @@ namespace DxfSegmenter.Core.Export
                     var form = seg.FormAufKachel();
                     SchreibeKonturen(file, form, LayerSchnitt, geschlossen: true);
 
+                    if (seg.Hilfslinien.Count > 0)
+                        SchreibeKonturen(file, seg.HilfslinienAufKachel(), LayerHilfslinien, geschlossen: false);
+
                     if (settings.NummernGravieren && !seg.IstVerbinder)
-                        SchreibeNummer(file, form, seg.Nummer, settings.SchriftHoehe);
+                        SchreibeNummer(file, form, seg.Bezeichnung, settings.SchriftHoehe);
                 }
 
                 if (settings.KachelrahmenExportieren)
@@ -119,7 +124,11 @@ namespace DxfSegmenter.Core.Export
                 }
 
                 SchreibeKonturen(file, seg.Form, LayerSchnitt, geschlossen: true);
-                SchreibeNummer(file, seg.Form, seg.Nummer, Math.Max(settings.SchriftHoehe, 10.0));
+
+                if (seg.Hilfslinien.Count > 0)
+                    SchreibeKonturen(file, seg.Hilfslinien, LayerHilfslinien, geschlossen: false);
+
+                SchreibeNummer(file, seg.Form, seg.Bezeichnung, Math.Max(settings.SchriftHoehe, 10.0));
             }
 
             file.Save(pfad);
@@ -140,6 +149,7 @@ namespace DxfSegmenter.Core.Export
             file.Layers.Add(new DxfLayer(LayerKachel, DxfColor.FromIndex(8)));
             file.Layers.Add(new DxfLayer(LayerGleis, DxfColor.FromIndex(8)));
             file.Layers.Add(new DxfLayer(LayerVerbinder, DxfColor.FromIndex(30)));
+            file.Layers.Add(new DxfLayer(LayerHilfslinien, DxfColor.FromIndex(3)));
 
             return file;
         }
@@ -165,9 +175,8 @@ namespace DxfSegmenter.Core.Export
 
         // Writes the segment number as stroke-font polylines on layer GRAVUR,
         // placed at the point with the most free space inside the part.
-        private static void SchreibeNummer(DxfFile file, PathsD form, int nummer, double maxHoehe)
+        private static void SchreibeNummer(DxfFile file, PathsD form, string text, double maxHoehe)
         {
-            string text = nummer.ToString();
             PointD ort = Geo.LabelPoint(form, out double freiraum);
 
             // Choose the text height so that the text box stays inside the

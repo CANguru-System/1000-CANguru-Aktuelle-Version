@@ -61,6 +61,10 @@ namespace DxfSegmenter.Core.Segmentierung
             public List<Linie> Linien = new();
             public Trassen.SegmentGrid LinienRaster = null!;
 
+            // Zones in which no cut may be placed (e.g. around the roadbed
+            // joints when cutting the foam rubber); null = none.
+            public PathsD? Sperrzonen;
+
             public bool Passt(PathsD form, out double winkel) =>
                 Passpruefung.PasstAusgerichtet(form, NutzBreite, NutzHoehe, MaxLaenge, out winkel);
         }
@@ -85,14 +89,16 @@ namespace DxfSegmenter.Core.Segmentierung
         /// Segments all areas of the network. Segments are numbered in the
         /// order they are cut, which follows the track. Parts that cannot be
         /// cut small enough are returned with <see cref="Segment.ZuGross"/> set
-        /// and reported in <paramref name="hinweise"/>.
+        /// and reported in <paramref name="hinweise"/>. No cut is placed with
+        /// its centre inside <paramref name="sperrzonen"/> (if given).
         /// </summary>
         public static List<Segment> Segmentiere(
             TrassenNetz netz,
             SegmenterSettings settings,
             List<string> hinweise,
             IProgress<string>? progress = null,
-            CancellationToken ct = default)
+            CancellationToken ct = default,
+            PathsD? sperrzonen = null)
         {
             var segmente = new List<Segment>();
 
@@ -108,7 +114,8 @@ namespace DxfSegmenter.Core.Segmentierung
                 Diagonale = Math.Sqrt(b * b + h * h),
                 Reichweite = 4.0 * w,
                 MinRest = 0.8 * w * w,
-                MaxStegVerlust = 0.05 * w * w
+                MaxStegVerlust = 0.05 * w * w,
+                Sperrzonen = sperrzonen is { Count: > 0 } ? sperrzonen : null
             };
 
             int fNr = 0;
@@ -604,6 +611,10 @@ namespace DxfSegmenter.Core.Segmentierung
             PathsD lokal, List<Station> run, int k, int richtung, PointD start, RectD box, Kontext ctx)
         {
             var st = run[k];
+
+            if (ctx.Sperrzonen != null && Geo.Inside(ctx.Sperrzonen, st.P))
+                return new Schnitt { Status = Ergebnis.Ungueltig };
+
             PointD n = st.T.Perp();
 
             double d1 = Geo.RayExit(lokal, st.P, n, ctx.Reichweite);

@@ -191,6 +191,16 @@ namespace DxfSegmenter
             "- Segmentierung → Nur neu anordnen (F6) verteilt alle Teile neu, z. B. nach Änderungen per Hand.",
             "- Rechtsklick auf ein Teil: um 90° drehen oder auf eine neue Kachel legen.",
 
+            "# Moosgummi (Trittschalldämmung)",
+            "Zwischen Trasse und Gleis kommt ein dünner Streifen Moosgummi, der den Fahrschall dämpft. Das Programm plant ihn gleich mit: einen Streifen (Vorgabe 50 mm breit) mittig unter jedem Gleis, an Weichen und Kreuzungen zu einem passenden Weichenstück verschmolzen.",
+            "- Beim Segmentieren (F5) werden die Moosgummiteile mitberechnet und in der Registerkarte „Moosgummi“ auf eigenen Kacheln angeordnet. Sie tragen die Nummern M1, M2, … und haben glatte Enden ohne Schwalbenschwanz.",
+            "- Die Stöße des Moosgummis werden unabhängig vom Holz gesetzt und liegen deshalb meist versetzt zu den Holzstößen.",
+            "- Auf jedes Holzteil kommen zwei feine Hilfslinien (Layer HILFSLINIEN), zwischen die der Moosgummistreifen geklebt wird. In der Lasersoftware als schwache Linie oder Gravur einstellen – nicht schneiden!",
+            "- Moosgummi → Einstellungen Moosgummi: Streifenbreite, Kachelgröße, Ränder, Nummern und ob Hilfslinien gesetzt werden. Danach wird nur der Moosgummi neu berechnet, die Holzteile bleiben.",
+            "- Moosgummi → Moosgummi-Kacheln als DXF exportieren erzeugt „Name_Moosgummi_Kachel01.dxf“ usw., Moosgummi → Montageplan Moosgummi als PDF zeigt alle Moosgummiteile über den Holztrassen.",
+            "- Ansicht → Moosgummi im Gleisplan blendet die Moosgummiteile gestrichelt über den Holzteilen ein.",
+            "- Achtung: Nur Moosgummi aus EVA oder PE (Polyethylen) lasern. PVC und Neopren setzen beim Lasern giftiges Chlorgas frei und greifen den Laser an.",
+
             "# Lupe",
             "Bei großen Plänen werden Einzelheiten klein. Ansicht → Lupe (Strg+L) blendet eine runde Lupe ein, die dem Mauszeiger folgt und die Stelle darunter vergrößert zeigt – in beiden Registerkarten. Umschalt+Mausrad ändert die Vergrößerung (1,5- bis 10-fach).",
 
@@ -208,6 +218,9 @@ namespace DxfSegmenter
             "F6 | Nur neu anordnen",
             "Strg+E | Kacheln als DXF exportieren",
             "Strg+P | Montageplan als PDF exportieren",
+            "F7 | Moosgummi neu berechnen",
+            "Strg+Umschalt+E | Moosgummi-Kacheln als DXF exportieren",
+            "Strg+Umschalt+P | Montageplan Moosgummi als PDF exportieren",
             "Strg+L | Lupe ein/aus",
             "F1 | Diese Hilfe öffnen / schließen",
 
@@ -221,7 +234,7 @@ namespace DxfSegmenter
             "Die Einstellungen werden gespeichert und stehen beim nächsten Start wieder zur Verfügung. Nach einer Änderung neu segmentieren (F5).",
 
             "# Export und Laser",
-            "- Die Kacheldateien enthalten den Layer SCHNITT (Konturen zum Schneiden) und GRAVUR (Teilenummern zum Gravieren).",
+            "- Die Kacheldateien enthalten den Layer SCHNITT (Konturen zum Schneiden), GRAVUR (Teilenummern zum Gravieren) und bei Holzteilen HILFSLINIEN (Klebelinien für den Moosgummi, nur leicht gravieren).",
             "- In der Lasersoftware SCHNITT als Schnitt und GRAVUR als schwache Linie oder Gravur einstellen; die Einheit ist Millimeter.",
             "- Datei → Montageplan als DXF exportieren liefert alle nummerierten Teile an ihrer Einbaulage – als Vorlage für den Zusammenbau.",
             "- Datei → Montageplan als PDF exportieren (Strg+P) erzeugt dasselbe als druckfertige DIN-A4-Seite; unter jeder Segmentnummer steht die Kachel, auf der das Teil liegt (z. B. „K3“).",
