@@ -57,7 +57,7 @@ namespace DxfSegmenter.Core.Segmentierung
         // Parameters and lookup structures shared during one run.
         private sealed class Kontext
         {
-            public double NutzBreite, NutzHoehe, MaxLaenge, Diagonale, Reichweite, MinRest, MaxStegVerlust;
+            public double NutzBreite, NutzHoehe, MaxLaenge, Diagonale, Reichweite, MinRest, MaxStegVerlust, Breite;
             public List<Linie> Linien = new();
             public Trassen.SegmentGrid LinienRaster = null!;
 
@@ -115,6 +115,7 @@ namespace DxfSegmenter.Core.Segmentierung
                 Reichweite = 4.0 * w,
                 MinRest = 0.8 * w * w,
                 MaxStegVerlust = 0.05 * w * w,
+                Breite = w,
                 Sperrzonen = sperrzonen is { Count: > 0 } ? sperrzonen : null
             };
 
@@ -175,6 +176,7 @@ namespace DxfSegmenter.Core.Segmentierung
                 }
 
                 FasseZusammen(segmente, ersterDieserFlaeche, flaeche, ctx);
+                GleicheAus(segmente, ersterDieserFlaeche, flaeche, ctx, alleStationen);
 
                 progress?.Report($"Fläche {fNr}: {segmente.Count} Segmente");
             }
@@ -279,6 +281,131 @@ namespace DxfSegmenter.Core.Segmentierung
                     break;
                 }
             }
+        }
+
+        // ---------------------------------------------------------
+        // REBALANCE SLIVERS THAT COULD NOT BE MERGED
+        //
+        // A sliver (shorter than SplitterAnteil * roadbed width) whose
+        // union with every neighbour is too large for a tile stays
+        // after FasseZusammen. It leaves no room for a connector and
+        // is fiddly to handle. Here the sliver and one neighbour are
+        // joined and cut again perpendicular to the track at the spot
+        // that makes the smaller of the two new pieces as large as
+        // possible. The number of pieces stays the same.
+        // ---------------------------------------------------------
+
+        // Pieces shorter than this multiple of the roadbed width count as slivers.
+        private const double SplitterAnteil = 2.0;
+
+        // A rebalanced split must make the smaller piece at least this much larger.
+        private const double MinGewinn = 1.5;
+
+        private static void GleicheAus(
+            List<Segment> segmente, int ab, TrassenFlaeche flaeche, Kontext ctx, List<Station> alleStationen)
+        {
+            double splitterGrenze = SplitterAnteil * ctx.Breite;
+
+            // Each successful step removes one sliver; the bound only guards against loops.
+            for (int runde = 0; runde < segmente.Count; runde++)
+            {
+                var splitter = Enumerable.Range(ab, segmente.Count - ab)
+                    .Where(i => !segmente[i].ZuGross && Passpruefung.Abmessungen(segmente[i].Form).Lang < splitterGrenze)
+                    .OrderBy(i => segmente[i].Flaeche)
+                    .ToList();
+
+                bool geaendert = false;
+                foreach (int i in splitter)
+                {
+                    if (VersucheAusgleich(segmente, ab, i, flaeche, ctx, alleStationen))
+                    {
+                        geaendert = true;
+                        break;
+                    }
+                }
+
+                if (!geaendert)
+                    return;
+            }
+        }
+
+        private static bool VersucheAusgleich(
+            List<Segment> segmente, int ab, int i, TrassenFlaeche flaeche, Kontext ctx, List<Station> alleStationen)
+        {
+            var a = segmente[i];
+            var aGross = Clipper.InflatePaths(a.Form, FugenSchluss, JoinType.Miter, EndType.Polygon, 20.0, Geo.Precision);
+            var aBox = Clipper.GetBounds(aGross);
+            var aMitte = Geo.Centroid(a.Form);
+
+            PathsD? bestA = null, bestB = null;
+            double bestWinkelA = 0, bestWinkelB = 0;
+            double bestMin = Math.Max(ctx.MinRest, MinGewinn * a.Flaeche);
+            int bestJ = -1;
+
+            for (int j = ab; j < segmente.Count; j++)
+            {
+                var b = segmente[j];
+                if (j == i || b.ZuGross)
+                    continue;
+
+                var bBox = Clipper.GetBounds(b.Form);
+                if (bBox.left > aBox.right || bBox.right < aBox.left || bBox.top > aBox.bottom || bBox.bottom < aBox.top)
+                    continue;
+
+                var bGross = Clipper.InflatePaths(b.Form, FugenSchluss, JoinType.Miter, EndType.Polygon, 20.0, Geo.Precision);
+                if (Geo.Area(Clipper.Intersect(aGross, bGross, FillRule.NonZero, Geo.Precision)) < 1.0)
+                    continue;
+
+                var vereint = Clipper.InflatePaths(
+                    Clipper.Union(aGross, bGross, FillRule.NonZero, Geo.Precision),
+                    -FugenSchluss, JoinType.Miter, EndType.Polygon, 20.0, Geo.Precision);
+                if (Geo.BooleanParts(ClipType.Union, vereint, new PathsD()).Count != 1)
+                    continue;
+
+                var box = Clipper.GetBounds(vereint);
+                foreach (var st in alleStationen.Where(s => s.Index % 2 == 0 && Enthaelt(box, vereint, s.P)))
+                {
+                    if (ctx.Sperrzonen != null && Geo.Inside(ctx.Sperrzonen, st.P))
+                        continue;
+
+                    PointD n = st.T.Perp();
+                    double d1 = Geo.RayExit(vereint, st.P, n, ctx.Reichweite);
+                    double d2 = Geo.RayExit(vereint, st.P, n.Mul(-1), ctx.Reichweite);
+                    if (double.IsInfinity(d1) || double.IsInfinity(d2) || KreuztSchraeg(st, n, d1, d2, ctx))
+                        continue;
+
+                    var rechteck = Geo.ThinRect(st.P.Sub(n.Mul(d2 + 1.0)), st.P.Add(n.Mul(d1 + 1.0)), Schnittbreite);
+                    var teile = Geo.BooleanParts(ClipType.Difference, vereint, new PathsD { rechteck })
+                        .Where(t => Geo.Area(t) >= 1.0)
+                        .ToList();
+                    if (teile.Count != 2)
+                        continue;
+
+                    double kleiner = Math.Min(Geo.Area(teile[0]), Geo.Area(teile[1]));
+                    if (kleiner <= bestMin)
+                        continue;
+
+                    if (HatSteg(teile[0], ctx) || HatSteg(teile[1], ctx) ||
+                        !ctx.Passt(teile[0], out double w0) || !ctx.Passt(teile[1], out double w1))
+                        continue;
+
+                    // The piece nearer the old sliver keeps its place in the numbering.
+                    bool tausch = Geo.Dist(Geo.Centroid(teile[1]), aMitte) < Geo.Dist(Geo.Centroid(teile[0]), aMitte);
+                    bestA = tausch ? teile[1] : teile[0];
+                    bestB = tausch ? teile[0] : teile[1];
+                    bestWinkelA = tausch ? w1 : w0;
+                    bestWinkelB = tausch ? w0 : w1;
+                    bestMin = kleiner;
+                    bestJ = j;
+                }
+            }
+
+            if (bestJ < 0)
+                return false;
+
+            segmente[i] = NeuesSegment(bestA!, flaeche, bestWinkelA, false);
+            segmente[bestJ] = NeuesSegment(bestB!, flaeche, bestWinkelB, false);
+            return true;
         }
 
         // ---------------------------------------------------------
