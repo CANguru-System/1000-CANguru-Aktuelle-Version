@@ -39,6 +39,12 @@ namespace CANguru.Networking
         private volatile bool bridgeFound;
         private volatile bool stopped;
 
+        // The search never gives up (the bridge may be switched on later), but the user is told:
+        // after 10 s without an answer, then once a minute.
+        private const int FirstHintSeconds = 10, RepeatHintSeconds = 60;
+        private DateTime searchStarted;
+        private int nextHintSeconds;
+
         public bool IsBridgeFound => bridgeFound;
 
         public void Start()
@@ -48,6 +54,8 @@ namespace CANguru.Networking
             receiver = new UdpClient(ProtocolConstants.GUI_PORT);
             receiver.BeginReceive(OnUdpData, null);
 
+            searchStarted = DateTime.Now;
+            nextHintSeconds = FirstHintSeconds;
             SendDiscover();
             discoverTimer = new System.Threading.Timer(_ => SendDiscover(), null, 1000, 1000);
         }
@@ -71,6 +79,16 @@ namespace CANguru.Networking
             BridgeLink.Instance.Broadcast((byte)ProtocolConstants.CG2_F_SESSION,
                                           (byte)ProtocolConstants.CG2_SESSION_DISCOVER,
                                           new byte[] { (byte)ProtocolConstants.CG2_PROTO_MINOR });
+
+            int waited = (int)(DateTime.Now - searchStarted).TotalSeconds;
+            if (waited >= nextHintSeconds)
+            {
+                nextHintSeconds = waited + RepeatHintSeconds;
+                Log?.Invoke(waited < RepeatHintSeconds
+                    ? "Die Bridge antwortet nicht. Ist sie eingeschaltet und per Netzwerkkabel am Router? " +
+                      "Die GUI sucht weiter und verbindet sich, sobald die Bridge da ist."
+                    : $"Die Bridge antwortet seit {waited / 60} Minute(n) nicht – die GUI sucht weiter.");
+            }
         }
 
         private void OnUdpData(IAsyncResult ar)
