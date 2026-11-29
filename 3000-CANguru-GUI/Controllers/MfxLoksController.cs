@@ -93,6 +93,10 @@ namespace CANguru.Controllers
         public Func<uint, byte?>? FindKnownSid;
         // next free mfx address
         public Func<byte>? NextFreeSid;
+        // name of another mfx locomotive (not this UID) that already has this address, otherwise null
+        public Func<byte, uint, string?>? FindSidOwner;
+        // the MS2 gave an address that another locomotive already has: (UID, address, other locomotive)
+        public event Action<uint, byte, string>? AddressConflict;
 
         // A Mobile Station is on the bus. The bridge pings every 5 s; without an answer for
         // Ms2TimeoutMs it counts as unplugged and the GUI assigns the mfx addresses again.
@@ -380,6 +384,12 @@ namespace CANguru.Controllers
                 return;
             }
             LogMessage?.Invoke($"Die Mobile Station hat mfx-Lok {Hex(uid)} die Adresse {sid} gegeben; die GUI übernimmt sie.");
+            // The MS2 only knows its own list: a locomotive registered by the GUI (without MS2)
+            // may already have this address. Do not re-address (the MS2 would then drive the
+            // wrong locomotive under this address) - tell the user.
+            string? owner = FindSidOwner?.Invoke(sid, key);
+            if (owner != null)
+                AddressConflict?.Invoke(key, sid, owner);
             lock (sync)
                 StartRegistration(uid, sid, readName: true);
             RequestName(sid);

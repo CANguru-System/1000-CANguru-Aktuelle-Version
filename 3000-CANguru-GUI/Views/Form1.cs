@@ -225,6 +225,8 @@ namespace CANguru.Views
             mfxParser.CounterChanged += OnCounterChanged;
             mfxParser.SendFrameRequested += OnSendFrameRequested;
             mfxParser.FindKnownSid = FindKnownMfxSid;
+            mfxParser.FindSidOwner = FindMfxSidOwner;
+            mfxParser.AddressConflict += OnMfxAddressConflict;
             mfxParser.NextFreeSid = () => (byte)Math.Clamp(lokstorage?.GetNextMfxSID() ?? 1, 1, 255);
 
             generateHash();
@@ -1860,6 +1862,29 @@ namespace CANguru.Views
                 !lok.IsManual && lok.MfxSID != 0)
                 return lok.MfxSID;
             return null;
+        }
+
+        // another mfx locomotive (not uid) with this address, otherwise null
+        private string? FindMfxSidOwner(byte sid, uint uid)
+        {
+            var other = lokstorage?.Loks.Values.FirstOrDefault(l => !l.IsManual && l.MfxSID == sid && l.UID != uid);
+            return other == null ? null : (string.IsNullOrWhiteSpace(other.Name) ? $"UID {other.UID:X8}" : other.Name);
+        }
+
+        // The Mobile Station gave an address that another locomotive already has (it does not
+        // know the locomotives the GUI registered without it). Both would drive on this address.
+        private void OnMfxAddressConflict(uint uid, byte sid, string owner)
+        {
+            string text = $"Achtung: Die Mobile Station hat der mfx-Lok {uid:X8} die Adresse {sid} gegeben. " +
+                          $"Diese Adresse hat in der CANguru-GUI schon die Lok »{owner}«.";
+            Log(text);
+            // not modal for the caller (timer thread): show it later on the UI thread
+            BeginInvoke(new Action(() => MessageBox.Show(this,
+                text + "\n\nStehen beide Loks auf dem Gleis, fahren sie gemeinsam, wenn Adresse " + sid + " gesteuert wird.\n\n" +
+                "Abhilfe: Eine der beiden Loks in der GUI (»Lok entfernen«) und an der Mobile Station löschen " +
+                "und neu anmelden – neue mfx-Loks immer mit derselben Zentrale anmelden, also immer mit " +
+                "oder immer ohne Mobile Station.",
+                "Doppelte Lokadresse", MessageBoxButtons.OK, MessageBoxIcon.Warning)));
         }
 
         // Parser: Log-Meldung
