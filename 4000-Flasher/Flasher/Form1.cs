@@ -117,7 +117,57 @@ namespace FirmwareFlasher
                 InitialDirectory = FindBuildDirectory() ?? ""
             };
             if (dlg.ShowDialog(this) == DialogResult.OK)
+            {
                 txtFirmware.Text = dlg.FileName;
+                Log($"Gewählt: {Path.GetFileName(dlg.FileName)} – {DescribeFirmware(dlg.FileName)}");
+            }
+        }
+
+        // Which device the file is for, in plain words. Every CANguru firmware carries the text
+        // "CANGURU-FW:<type>;"; older files are judged by their name.
+        private static readonly Dictionary<string, string> FirmwareNames = new()
+        {
+            ["switch"] = "für den Weichendecoder",
+            ["signal"] = "für den Formsignaldecoder",
+            ["ledsignal"] = "für den LED-Signaldecoder",
+            ["feedback"] = "für den Rückmelder",
+            ["power"] = "für den Stromdecoder im Booster",
+            ["light"] = "für die Hausbeleuchtung",
+            ["bridge"] = "für die Bridge",
+        };
+
+        private static string DescribeFirmware(string path)
+        {
+            string? token = null;
+            try
+            {
+                byte[] data = File.ReadAllBytes(path);
+                byte[] key = System.Text.Encoding.ASCII.GetBytes("CANGURU-FW:");
+                int i = data.AsSpan().IndexOf(key);
+                if (i >= 0)
+                {
+                    int start = i + key.Length, end = start;
+                    while (end < data.Length && end - start < 20 && data[end] != (byte)';')
+                        end++;
+                    if (end < data.Length)
+                        token = System.Text.Encoding.ASCII.GetString(data, start, end - start);
+                }
+            }
+            catch (IOException)
+            {
+                // file not readable: decide by name
+            }
+            if (token == null)
+            {
+                string name = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+                token = FirmwareNames.Keys.OrderByDescending(k => k.Length)
+                                          .FirstOrDefault(k => name.Contains("decoder-" + k) || name.StartsWith(k));
+            }
+            string what = token != null && FirmwareNames.TryGetValue(token, out string? text)
+                ? text : "Gerät unbekannt (keine CANguru-Kennung)";
+            bool complete = Path.GetFileName(path).Contains("-komplett", StringComparison.OrdinalIgnoreCase);
+            return what + (complete ? ", Komplett-Abbild für die Erstinstallation"
+                                    : ", nur Programm (für Updates; auf ein leeres Modul besser die »-komplett«-Datei)");
         }
 
         private async void btnFlash_Click(object? sender, EventArgs e)

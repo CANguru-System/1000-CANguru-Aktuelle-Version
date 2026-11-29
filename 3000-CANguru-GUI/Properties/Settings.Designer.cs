@@ -46,5 +46,17 @@ namespace CANguru.Properties {
                 this["nextLokAddress"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string firmwareFolder {
+            get {
+                return ((string)(this["firmwareFolder"]));
+            }
+            set {
+                this["firmwareFolder"] = value;
+            }
+        }
     }
 }

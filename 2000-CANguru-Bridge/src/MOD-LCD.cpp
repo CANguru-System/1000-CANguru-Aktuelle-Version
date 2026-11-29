@@ -2440,13 +2440,15 @@ void drawAliveCounts(int power, int sw, int signal, int feedback, int ledsignal,
     display9341.print(label);
     display9341.print(value);
   };
-  line(0, "Power:    ", String(power));
-  line(1, "Switch:   ", String(sw));
-  line(2, "Signal:   ", String(signal));
-  line(3, "Feedback: ", String(feedback));
-  line(4, "LED-Sig.: ", String(ledsignal));
-  line(5, "Light:    ", String(light));
-  line(6, "Gleisbox: ", GB_found ? String("OK") : String("not found"));
+  // Namen wie in der CANguru-GUI (höchstens 20 Zeichen je Zeile); "\x81" = ü im
+  // Zeichensatz des Displays (CP437), als eigenes Stück, damit "c" nicht zur Zahl gehört
+  line(0, "Strom:           ", String(power));
+  line(1, "Weichen:         ", String(sw));
+  line(2, "Formsignale:     ", String(signal));
+  line(3, "R\x81" "ckmelder:      ", String(feedback));
+  line(4, "LED-Signale:     ", String(ledsignal));
+  line(5, "Hausbeleuchtung: ", String(light));
+  line(6, "Gleisbox:        ", GB_found ? String("OK") : String("fehlt"));
   display9341.fillRect(0, ipTop, panelW, 16, COLOR_BG);
   display9341.setCursor(x_pos, ipTop);
   display9341.print("IP: ");

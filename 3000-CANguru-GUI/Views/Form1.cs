@@ -812,6 +812,24 @@ namespace CANguru.Views
             return m.Success && FirmwareTokens.ContainsValue(m.Groups[1].Value) ? m.Groups[1].Value : null;
         }
 
+        // Folder with the firmware files: the one used last time; otherwise the "firmware" folder
+        // of the operating package (GUI in programme\CANguru-GUI, firmware two levels up) or,
+        // when built from source, _build in the repository. null: none found.
+        private static string? FirmwareFolder()
+        {
+            string last = Properties.Settings.Default.firmwareFolder;
+            if (!string.IsNullOrEmpty(last) && Directory.Exists(last))
+                return last;
+            string exe = AppContext.BaseDirectory;
+            foreach (string rel in new[] { @"..\..\firmware", @"..\..\..\..\_build" })
+            {
+                string candidate = Path.GetFullPath(Path.Combine(exe, rel));
+                if (Directory.Exists(candidate))
+                    return candidate;
+            }
+            return null;
+        }
+
         // true: the file may be sent. target: e.g. "alle Formsignale" or "Decoder „Signal 3“".
         private bool ConfirmFirmware(string path, byte[] firmware, int expectedType, string target)
         {
@@ -839,7 +857,8 @@ namespace CANguru.Views
             if (token != expected)
             {
                 int otherType = FirmwareTokens.FirstOrDefault(kv => kv.Value == token).Key;
-                string otherName = otherType != 0 ? DecoderTypeNames.Singular(otherType) : token;
+                string otherName = otherType != 0 ? DecoderTypeNames.Singular(otherType)
+                                 : token == "bridge" ? "die Bridge (nur über USB)" : token;
                 return MessageBox.Show(this,
                     $"Achtung: »{file}« enthält die Firmware für »{otherName}«.\n" +
                     $"Das Update ist aber für {target} ({expectedName}) bestimmt.\n\n" +
@@ -884,11 +903,28 @@ namespace CANguru.Views
 
             Log("Over The Air-Prozess gestartet.");
 
-            // Firmware auswählen
+            // Firmware auswählen: Der Dialog nennt den Decodertyp, öffnet den zuletzt benutzten
+            // Firmware-Ordner und hat die passende Datei schon ausgewählt - die technischen
+            // Dateinamen (decoder-signal.bin ...) muss niemand kennen.
             using var ofd = new OpenFileDialog();
-            ofd.Filter = "Firmware (*.bin)|*.bin";
+            FirmwareTokens.TryGetValue(expectedType, out string? token);
+            string typeName = DecoderTypeNames.Singular(expectedType);
+            string fileName = token != null ? $"decoder-{token}.bin" : "";
+            ofd.Title = $"Firmware auswählen – {typeName}";
+            ofd.Filter = token != null
+                ? $"{typeName} ({fileName})|{fileName}|Alle Firmware-Dateien (*.bin)|*.bin"
+                : "Firmware-Dateien (*.bin)|*.bin";
+            string? folder = FirmwareFolder();
+            if (folder != null)
+            {
+                ofd.InitialDirectory = folder;
+                if (token != null && File.Exists(Path.Combine(folder, fileName)))
+                    ofd.FileName = fileName;
+            }
             if (ofd.ShowDialog() != DialogResult.OK)
                 return;
+            Properties.Settings.Default.firmwareFolder = Path.GetDirectoryName(ofd.FileName) ?? "";
+            Properties.Settings.Default.Save();
 
             byte[] firmware = File.ReadAllBytes(ofd.FileName);
             // passt die Datei zum Decodertyp? (switch.bin für Formsignale wäre ein Versehen)

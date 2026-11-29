@@ -56,11 +56,16 @@ void initLittleFS()
   }
 }
 
+// Marker so that GUI and Flasher can tell which device a .bin file is for
+extern "C" const char CG_FIRMWARE_ID[] __attribute__((used)) = "CANGURU-FW:bridge;";
+
 // --------------------------------------------------
 // setup()
 // --------------------------------------------------
 void setup()
 {
+  // keep the marker in the binary (the linker would drop the unused string)
+  asm volatile("" : : "r"(CG_FIRMWARE_ID) : "memory");
 #if defined ARDUINO_ESP32_EVB
   delay(500);
 #endif
@@ -72,7 +77,7 @@ void setup()
   log_i("CPU Frequency = %d Mhz", F_CPU / 1000);
   initDisplayLCD28();
 
-  displayLCD("CANguru-Release-Version");
+  displayLCD("Bridge startet ...");
 
   // die Routine für die Statusmeldungen des WiFi wird registriert
   wifi_event_id_t inet_evt_hnd = WiFi.onEvent(iNetEvtCB);

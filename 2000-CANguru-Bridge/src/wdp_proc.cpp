@@ -177,27 +177,28 @@ void iNetEvtCB(arduino_event_id_t event, arduino_event_info_t info)
 {
   switch (event)
   {
+  // Meldungen auf Deutsch, höchstens 20 Zeichen (Textgröße 2)
   case ARDUINO_EVENT_WIFI_SCAN_DONE:
-    displayLCD("Scanning finished");
+    displayLCD("Funksuche beendet");
     break;
   case ARDUINO_EVENT_ETH_START: // SYSTEM_EVENT_ETH_START:
-    displayLCD("ETHERNET Started");
+    displayLCD("Netzwerk gestartet");
     break;
   case ARDUINO_EVENT_ETH_CONNECTED: // SYSTEM_EVENT_ETH_CONNECTED:
-    displayLCD("ETHERNET Connected");
+    displayLCD("Netzwerk verbunden");
     // set eth hostname here
     ETH.setHostname("CANguru-Bridge");
     break;
   case ARDUINO_EVENT_ETH_GOT_IP: // SYSTEM_EVENT_ETH_GOT_IP:
     displayIP(ETH.localIP());
     displayLCD("");
-    displayLCD("Connect!");
+    displayLCD("Bereit - GUI starten");
     break;
   case ARDUINO_EVENT_ETH_DISCONNECTED: // SYSTEM_EVENT_ETH_DISCONNECTED:
-    displayLCD("ETHERNET Disconnected");
+    displayLCD("Netzwerk getrennt");
     break;
   case ARDUINO_EVENT_ETH_STOP: // SYSTEM_EVENT_ETH_STOP:
-    displayLCD("ETHERNET Stopped");
+    displayLCD("Netzwerk gestoppt");
     break;
   default:
     log_i("ETHERNET ?? %X", event);
