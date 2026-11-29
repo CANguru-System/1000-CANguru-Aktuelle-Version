@@ -1,12 +1,12 @@
 ﻿<#
 .SYNOPSIS
-    Copies everything needed to run the layout into the private repository
+    Copies everything needed to run the layout into the public repository
     8000-CANguru-Betrieb and, with -Hochladen, pushes it to GitHub.
 
 .DESCRIPTION
     The computer at the layout ("CANguru-Bahn") does not need the sources, only the
     finished files: firmware for the flasher and for OTA updates, the CANguru-GUI, the
-    flasher and the sniffer. This script collects them in a local clone of the private
+    flasher and the sniffer. This script collects them in a local clone of that
     repository (outside OneDrive, default C:\Users\<name>\CANguru-Betrieb):
 
       firmware\            decoder-*.bin, bridge.bin (OTA) and *-komplett.bin (flasher)
@@ -18,7 +18,8 @@
     Data files of the GUI (decoders.json, mfx_loks.json, lokomotive.cs2) are never copied,
     so an update at the layout keeps them.
 
-    The binaries contain the OTA WLAN password - the repository must stay private.
+    The binaries contain the OTA WLAN password. The repository is public (decision of
+    29.11.2026), so this password is the same for everyone using these files.
 
 .PARAMETER Ziel
     Local clone of 8000-CANguru-Betrieb.
