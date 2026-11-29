@@ -94,7 +94,13 @@ namespace CANguru.Controllers
         // next free mfx address
         public Func<byte>? NextFreeSid;
 
+        // A Mobile Station is on the bus. The bridge pings every 5 s; without an answer for
+        // Ms2TimeoutMs it counts as unplugged and the GUI assigns the mfx addresses again.
         public bool Ms2Present { get; private set; }
+        private const int Ms2TimeoutMs = 15000;
+        private DateTime lastMs2Answer = DateTime.MinValue;
+        // raised when Ms2Present changes (from the CAN thread or the timer thread)
+        public event Action<bool>? Ms2PresenceChanged;
 
         public MfxParser(CANguruLokRegistry registry, CANFrames canFrames)
         {
@@ -158,10 +164,20 @@ namespace CANguru.Controllers
             if (data[0x04] < 8)
                 return;
             int device = (data[0x0B] << 8) | data[0x0C];
-            if (device >= ProtocolConstants.DEVTYPE_MS2 && device <= ProtocolConstants.DEVTYPE_MS2 + 3 && !Ms2Present)
+            if (device >= ProtocolConstants.DEVTYPE_MS2 && device <= ProtocolConstants.DEVTYPE_MS2 + 3)
             {
-                Ms2Present = true;
-                LogMessage?.Invoke("Mobile Station erkannt: Sie vergibt die Adressen neuer mfx-Loks, die GUI übernimmt sie.");
+                bool appeared;
+                lock (sync)
+                {
+                    lastMs2Answer = DateTime.Now;
+                    appeared = !Ms2Present;
+                    Ms2Present = true;
+                }
+                if (appeared)
+                {
+                    LogMessage?.Invoke("Mobile Station erkannt: Sie vergibt die Adressen neuer mfx-Loks, die GUI übernimmt sie.");
+                    Ms2PresenceChanged?.Invoke(true);
+                }
             }
             if (device == ProtocolConstants.DEVTYPE_GB && !gleisboxFound)
             {
@@ -170,6 +186,22 @@ namespace CANguru.Controllers
                 // give a Mobile Station the chance to answer the ping, then prepare the track box
                 new Timer(_ => PrepareTrackBox(), null, Ms2DetectMs, Timeout.Infinite);
             }
+        }
+
+        // Called regularly (e.g. every second): a Mobile Station that stopped answering the
+        // pings has been unplugged - from now on the GUI registers new mfx locomotives.
+        public void CheckMs2Presence()
+        {
+            lock (sync)
+            {
+                if (!Ms2Present || (DateTime.Now - lastMs2Answer).TotalMilliseconds < Ms2TimeoutMs)
+                    return;
+                Ms2Present = false;
+            }
+            LogMessage?.Invoke("Mobile Station nicht mehr erreichbar: Die GUI vergibt jetzt die Adressen neuer mfx-Loks.");
+            Ms2PresenceChanged?.Invoke(false);
+            if (gleisboxFound)
+                PrepareTrackBox();
         }
 
         // Without a Mobile Station the GUI is the central: enable all track protocols and send

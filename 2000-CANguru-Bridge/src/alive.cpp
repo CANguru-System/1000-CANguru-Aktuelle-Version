@@ -83,10 +83,11 @@ void sendAliveSummary()
     // Display: bei jeder Änderung einer Anzahl (oder der Gleisbox) neu beschriften.
     // Bisher nur bei steigender Gesamtzahl - ein ausgefallener Decoder blieb stehen.
     static int lastPower = -1, lastSw = -1, lastSignal = -1, lastFeedback = -1, lastLed = -1, lastLight = -1;
-    static bool lastGb = false;
+    static bool lastGb = false, lastMs2 = false;
     if (power != lastPower || sw != lastSw || signal != lastSignal || feedback != lastFeedback ||
-        ledsignal != lastLed || light != lastLight || GB_found != lastGb)
+        ledsignal != lastLed || light != lastLight || GB_found != lastGb || MS2_found != lastMs2)
     {
+        lastMs2 = MS2_found;
         lastPower = power;
         lastSw = sw;
         lastSignal = signal;

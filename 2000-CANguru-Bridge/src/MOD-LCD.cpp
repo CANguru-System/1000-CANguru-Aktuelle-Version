@@ -2419,8 +2419,10 @@ void drawAliveCounts(int power, int sw, int signal, int feedback, int ledsignal,
   const int16_t ipTop = 33;
   const int16_t top = ipTop + 16 + 16;
   const int16_t lineH = 18;   // text size 2 (16 pixels high)
-  const int16_t lines = 7;
-  const int16_t panelW = 240; // 20 characters of 12 pixels; the column from 241 keeps its kangaroos
+  const int16_t lines = 8;
+  // 20 characters of 12 pixels from x_pos (5): up to 245. Clearing only to 240 left a remainder
+  // of the last letter ("nein" -> "ja"); the kangaroo column on the right stays.
+  const int16_t panelW = x_pos + 20 * 12 + 1;
   // On the first call redraw the background (removes the start messages) and the panel;
   // afterwards only overwrite the lines - backgroundDisplayLCD28() waits 1 s
   static bool backgroundDrawn = false;
@@ -2449,6 +2451,7 @@ void drawAliveCounts(int power, int sw, int signal, int feedback, int ledsignal,
   line(4, "LED-Signale:     ", String(ledsignal));
   line(5, "Hausbeleuchtung: ", String(light));
   line(6, "Gleisbox:        ", GB_found ? String("OK") : String("fehlt"));
+  line(7, "Mobile Station: ", MS2_found ? String("ja") : String("nein"));
   display9341.fillRect(0, ipTop, panelW, 16, COLOR_BG);
   display9341.setCursor(x_pos, ipTop);
   display9341.print("IP: ");

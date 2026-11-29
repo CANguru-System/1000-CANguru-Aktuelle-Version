@@ -4,7 +4,11 @@
 #include "protocol_constants_core.h"
 #include "Bridge_Decoder.h"
 
-extern bool GB_found;
+extern bool GB_found;  // track box answers pings
+extern bool MS2_found; // a Mobile Station answers pings
+
+// pings the CAN bus every 5 s and forgets devices that stop answering (call from loop)
+void checkBusDevices();
 struct ToGUICANFrameItem
 {
   uint32_t seq;

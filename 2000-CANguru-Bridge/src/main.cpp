@@ -167,6 +167,9 @@ void loop()
     processCANFrames2CAN();
   }
 
+  // Gleisbox und Mobile Station: anpingen, Zeitüberschreitung prüfen
+  checkBusDevices();
+
   // Alive-Timeouts + Summary
   if (millis() - lastAliveSummary > ALIVE_SUMMARY_INTERVAL_MS)
   {

@@ -56,7 +56,8 @@ dict(name="FW_BRIDGE_MAJOR",   value="6", arch="core"),
 #   6.6 Display: Zählerliste eine Zeile höher
 #   6.7 Display: IP-Adresse direkt unter der Versionszeile, dann eine Leerzeile, dann die Zähler
 #   6.8 Display auf Deutsch: Zähler mit den Namen der GUI, Startmeldungen (»Netzwerk verbunden« ...)
-dict(name="FW_BRIDGE_MINOR",   value="8", arch="core"),
+#   6.9 Display-Zeile »Mobile Station«; Bridge pingt alle 5 s, Gleisbox/MS2 nach 15 s ohne Antwort weg
+dict(name="FW_BRIDGE_MINOR",   value="9", arch="core"),
 
 
 # ============================================================

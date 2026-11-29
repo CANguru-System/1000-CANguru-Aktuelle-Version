@@ -25,6 +25,15 @@ volatile int ToCANTail = 0;
 uint8_t hasharr[2];
 uint8_t uid_device[4];
 bool GB_found;
+bool MS2_found;
+
+// Who is on the CAN bus: the bridge pings every 5 s itself (the GUI pings too, but pauses
+// during OTA). A device whose answer is missing for 15 s counts as gone.
+static const unsigned long BUS_PING_INTERVAL_MS = 5000;
+static const unsigned long BUS_DEVICE_TIMEOUT_MS = 15000;
+static unsigned long lastBusPing = 0;
+static unsigned long lastGbSeen = 0;
+static unsigned long lastMs2Seen = 0;
 
 void sendCanFrame(uint8_t *data, bool hash);
 void sendPowerState(uint8_t state);
@@ -127,9 +136,19 @@ void readCANMsg()
     memcpy(&buffer[5], msgReceived.data, msgReceived.data_length_code);
     // An die GUI (und von dort an WDP)
     enqueueCanToFifo(buffer, 'M');
-    if (buffer[CANcmd]== PING_R && buffer[data7] == DEVTYPE_GB)
+    // Ping answers: device id in data6/data7 - track box 0x0010, Mobile Station 0x0030 ... 0x0033
+    if (buffer[CANcmd] == PING_R && buffer[Framelng] == 8 && buffer[data6] == 0x00)
     {
-      GB_found = true;
+      if (buffer[data7] == DEVTYPE_GB)
+      {
+        GB_found = true;
+        lastGbSeen = millis();
+      }
+      else if (buffer[data7] >= DEVTYPE_MS2 && buffer[data7] <= DEVTYPE_MS2 + 3)
+      {
+        MS2_found = true;
+        lastMs2Seen = millis();
+      }
     }
     // Stellbefehle anderer Geräte am CAN-Bus (z. B. MS2 an der Gleisbox) auch an die
     // CANguru-Decoder; bisher erreichten nur Befehle aus WDP und GUI die Decoder.
@@ -150,6 +169,22 @@ void readCANMsg()
 // FiFo2CAN = CAN raus
 // ausgehend
 // schreibt einen CAN-Frame in die ausgehende FIFO
+void checkBusDevices()
+{
+  unsigned long now = millis();
+  if (now - lastBusPing >= BUS_PING_INTERVAL_MS)
+  {
+    lastBusPing = now;
+    // only on the CAN bus; the answers reach the GUI (and from there WDP) as usual
+    uint8_t ping[CAN_FRAME_SIZE] = {0x00, PING, 0x00, 0x00, 0x00};
+    enqueueCANFrame2CAN(ping, hashEnabled);
+  }
+  if (GB_found && now - lastGbSeen > BUS_DEVICE_TIMEOUT_MS)
+    GB_found = false;
+  if (MS2_found && now - lastMs2Seen > BUS_DEVICE_TIMEOUT_MS)
+    MS2_found = false;
+}
+
 void enqueueCANFrame2CAN(const uint8_t *data, bool hash)
 {
   //  if (data[CANcmd] == 0x0F)

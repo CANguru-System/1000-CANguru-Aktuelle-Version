@@ -82,6 +82,26 @@ namespace CANguru.Views
             Margin = new Padding(0)
         };
 
+        // Mobile Station on the CAN bus (from the ping answers, see MfxParser)
+        private readonly System.Windows.Forms.TextBox ms2Box = new()
+        {
+            Size = new Size(100, 23),
+            ReadOnly = true,
+            BackColor = SystemColors.Window
+        };
+        private readonly System.Windows.Forms.ToolTip ms2Tip = new();
+
+        private void ShowMs2(bool present)
+        {
+            UiInvoke(() =>
+            {
+                ms2Box.Text = present ? "angeschlossen" : "nicht da";
+                ms2Tip.SetToolTip(ms2Box, present
+                    ? "Die Mobile Station vergibt die Adressen neuer mfx-Loks, die GUI übernimmt sie."
+                    : "Keine Mobile Station am Bus: Die GUI vergibt die Adressen neuer mfx-Loks.");
+            });
+        }
+
         // OTA choice: "Einzeldecoder" (radioSingle) on its own, next to it a frame with one
         // entry per registered decoder type for the group OTA
         private readonly GroupBox otaGroup = new()
@@ -199,6 +219,7 @@ namespace CANguru.Views
             GuiLogger.MessageLogged += OnGuiLog;
             // Parser-Callbacks
             mfxParser.LogMessage += OnParserLog;
+            mfxParser.Ms2PresenceChanged += ShowMs2;
             mfxParser.LokCompleted += OnLokCompleted;
             mfxParser.LokReturned += (uid, sid) => Log($"mfx-Lok mit Adresse {sid} ist wieder da.");
             mfxParser.CounterChanged += OnCounterChanged;
@@ -394,6 +415,14 @@ namespace CANguru.Views
 
             // counters per type and OTA choice are built from the registered decoders
             Controls.Add(countersPanel);
+            // below the counters (end at 553), above the GO button (620)
+            var ms2Label = new Label { Text = "Mobile Station:", AutoSize = true, Location = new Point(499, 558) };
+            ms2Box.Location = new Point(499, 576);
+            Controls.Add(ms2Label);
+            Controls.Add(ms2Box);
+            ShowMs2(false);
+            // the OTA bars use the same place: hide the field while they are shown
+            dualBar.VisibleChanged += (s, e) => ms2Label.Visible = ms2Box.Visible = !dualBar.Visible;
             // "Einzeldecoder" on its own, the types for the group OTA in a frame next to it.
             // The radio buttons sit in different containers, so they are kept exclusive by hand.
             radioSingle.Text = "Einzeldecoder";
@@ -1052,6 +1081,8 @@ namespace CANguru.Views
         // GUI sendet Alive an Bridge
         private void aliveTimer_Tick(object sender, EventArgs e)
         {
+            mfxParser.CheckMs2Presence();
+
             // status from the time of the last alive: under 2 s healthy, under 5 s weak
             bool changed = false;
             foreach (var decoder in decoders.All())
