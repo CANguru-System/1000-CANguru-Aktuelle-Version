@@ -15,8 +15,8 @@ und ein Montageplan als DXF oder druckfertiges PDF.
 ## Herunterladen und starten (ohne Kompilieren)
 
 Das fertige Programm steht auf der
-[**Release-Seite**](https://github.com/CANguru-System/6000-DxfSegmenter/releases/latest) bereit:
-[`DxfSegmenter.exe`](https://github.com/CANguru-System/6000-DxfSegmenter/releases/latest/download/DxfSegmenter.exe)
+[**Release-Seite**](https://github.com/CANguru-System/1000-CANguru-Aktuelle-Version/releases/tag/dxfsegmenter-v1.4.1) bereit:
+[`DxfSegmenter.exe`](https://github.com/CANguru-System/1000-CANguru-Aktuelle-Version/releases/download/dxfsegmenter-v1.4.1/DxfSegmenter.exe)
 (ca. 50 MB) herunterladen und per Doppelklick starten – keine Installation, keine .NET-Laufzeit nötig
 (Windows 10/11, 64 Bit). Warnt Windows SmartScreen, weil die Datei nicht
 signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“.
@@ -28,8 +28,8 @@ Voraussetzungen: Windows 10/11 und das kostenlose
 [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
-git clone https://github.com/CANguru-System/6000-DxfSegmenter.git
-cd 6000-DxfSegmenter
+git clone https://github.com/CANguru-System/1000-CANguru-Aktuelle-Version.git
+cd 1000-CANguru-Aktuelle-Version/6000-DxfSegmenter
 dotnet build
 dotnet run
 ```

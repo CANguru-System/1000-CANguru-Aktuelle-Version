@@ -57,8 +57,8 @@ DXF Segmenter automates exactly that.
 ## Download (no build required)
 
 The ready-to-run program is published on the
-[**Releases page**](https://github.com/CANguru-System/6000-DxfSegmenter/releases/latest):
-download [`DxfSegmenter.exe`](https://github.com/CANguru-System/6000-DxfSegmenter/releases/latest/download/DxfSegmenter.exe)
+[**Releases page**](https://github.com/CANguru-System/1000-CANguru-Aktuelle-Version/releases/tag/dxfsegmenter-v1.4.1):
+download [`DxfSegmenter.exe`](https://github.com/CANguru-System/1000-CANguru-Aktuelle-Version/releases/download/dxfsegmenter-v1.4.1/DxfSegmenter.exe)
 (≈ 50 MB, self-contained) and start it – no installation and no .NET runtime
 needed (Windows 10/11, 64-bit). Windows SmartScreen may warn because the file
 is not code-signed; choose *More info → Run anyway*.
@@ -76,8 +76,8 @@ See also [`DXFSEGMENTER/LIESMICH.txt`](DXFSEGMENTER/LIESMICH.txt).
 Build from source and start the program:
 
 ```powershell
-git clone https://github.com/CANguru-System/6000-DxfSegmenter.git
-cd 6000-DxfSegmenter
+git clone https://github.com/CANguru-System/1000-CANguru-Aktuelle-Version.git
+cd 1000-CANguru-Aktuelle-Version/6000-DxfSegmenter
 dotnet build
 dotnet run
 ```
