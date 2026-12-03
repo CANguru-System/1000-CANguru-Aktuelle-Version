@@ -1,0 +1,76 @@
+DXF Segmenter 1.3.1 – ausführbares Programm / ready-to-run program
+===================================================================
+
+DEUTSCH
+-------
+Zerlegt die Trassen eines WinTrack-Gleisplans (DXF-Export) in Teile, die in
+den Bauraum eines Lasercutters passen, verbindet sie mit Schwalbenschwänzen,
+verteilt sie auf Laserplatten und gibt je Platte eine DXF-Datei aus.
+
+Download: Die fertige Programmdatei DxfSegmenter.exe (ca. 50 MB) steht auf der
+Release-Seite des Projekts bereit:
+  https://github.com/CANguru-System/6000-DxfSegmenter/releases/latest
+Direkter Download der neuesten Version:
+  https://github.com/CANguru-System/6000-DxfSegmenter/releases/latest/download/DxfSegmenter.exe
+
+Installation: keine. DxfSegmenter.exe an einen beliebigen Ort kopieren und
+per Doppelklick starten. Voraussetzung: Windows 10 oder 11, 64 Bit.
+Eine .NET-Installation ist nicht nötig, alles steckt in der einen Datei.
+
+Hinweis: Da die Datei nicht digital signiert ist, zeigt Windows beim ersten
+Start eventuell „Der Computer wurde durch Windows geschützt“. Dann auf
+„Weitere Informationen“ und „Trotzdem ausführen“ klicken.
+
+Kurzanleitung:
+  1. Datei -> DXF öffnen (Strg+O)
+  2. Segmentierung -> Einstellungen: Bauraum des Lasers usw. prüfen
+  3. Segmentierung -> Segmentieren und anordnen (F5)
+  4. Registerkarte „Kacheln“: Teile bei Bedarf verschieben/drehen
+  5. Datei -> Kacheln als DXF exportieren (Strg+E)
+
+Bei großen Plänen hilft die Lupe: Ansicht -> Lupe (Strg+L);
+Umschalt+Mausrad ändert die Vergrößerung.
+
+Eine ausführliche Kurzanleitung mit allen Maus- und Tastenbefehlen
+öffnet Hilfe -> Bedienung (F1).
+
+Neu in 1.4.0: Moosgummi-Trittschalldämmung – Streifen unter den Gleisen werden
+             mit zerlegt und auf eigenen Kacheln angeordnet (Menü
+             „Moosgummi“), Klebelinien auf den Holztrassen (Layer
+             HILFSLINIEN). Nur EVA- oder PE-Moosgummi lasern!
+Neu in 1.3.1:Teile werden nur noch zusammengelegt, wenn das Ergebnis
+             kompakt bleibt – sperrige Formen kosteten sonst eine Kachel.
+Neu in 1.3.0:Weniger kurze Teile – Reststücke werden mit dem Nachbarteil
+             zusammengelegt, wenn beide gemeinsam auf eine Kachel passen.
+             Montageplan auch als druckfertiges PDF (Datei -> Montageplan
+             als PDF exportieren, Strg+P) mit Segment- und Kachelnummern.
+Neu in 1.2.0: Hilfe zur Bedienung (F1).
+Neu in 1.1.0: Lupe.
+
+Beispielpläne liegen im Repository im Ordner TEST/WinTrack_Export, die
+damit erzeugten Kacheln und Montagepläne in TEST/KachelnFuerDenLaser und
+TEST/Montageplaene. Die ausführliche Beschreibung steht in README.de.md.
+
+Einstellungen werden unter %AppData%\DxfSegmenter gespeichert.
+
+ENGLISH
+-------
+Splits the roadbeds of a WinTrack track plan (DXF export) into pieces that fit
+a laser cutter's work area, joins them with dovetail connectors, arranges them
+on laser sheets and writes one DXF file per sheet.
+
+Download DxfSegmenter.exe (approx. 50 MB) from the project's release page:
+  https://github.com/CANguru-System/6000-DxfSegmenter/releases/latest
+
+Installation: none. Copy DxfSegmenter.exe anywhere and double-click it.
+Requires Windows 10 or 11, 64-bit. No .NET installation needed – everything
+is contained in the single file. The user interface is in German.
+
+If Windows SmartScreen shows "Windows protected your PC" (the file is not
+code-signed), click "More info" and then "Run anyway".
+
+Sample plans: folder TEST/WinTrack_Export in the repository (results in
+TEST/KachelnFuerDenLaser and TEST/Montageplaene). Full description: README.md.
+
+License: MIT – see LICENSE in the repository.
+© 2026 CANguru

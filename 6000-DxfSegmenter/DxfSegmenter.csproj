@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>Resources\DxfSegmenter.ico</ApplicationIcon>
+
+    <!-- Program information; shown in the About dialog and in the file properties.
+         Description is German because it is displayed in the (German) UI. -->
+    <Product>DXF Segmenter</Product>
+    <Description>Zerlegt Modellbahn-Trassen aus WinTrack-DXF in lasergerechte Kacheln.</Description>
+    <Company>CANguru</Company>
+    <Copyright>© 2026 CANguru</Copyright>
+    <Version>1.4.1</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Window icon (the same file is used as ApplicationIcon above). -->
+    <EmbeddedResource Include="Resources\DxfSegmenter.ico" LogicalName="DxfSegmenter.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Clipper2" Version="2.0.0" />
+    <PackageReference Include="IxMilia.Dxf" Version="0.8.4" />
+  </ItemGroup>
+
+</Project>

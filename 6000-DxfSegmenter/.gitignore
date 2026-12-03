@@ -1,0 +1,13 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio (user settings, search indexes, Copilot history)
+.vs/
+*.user
+
+# Word lock files
+~$*
+
+# Release builds are published as GitHub Release assets, not versioned
+DXFSEGMENTER/*.exe
