@@ -570,6 +570,14 @@ namespace CANguru.Views
             // Lokliste zur Bridge, damit WDP sie abholen kann. Ohne Fortschrittsbalken:
             // die Datei ist klein und in Sekundenbruchteilen übertragen (der Balken blitzte
             // nur kurz auf und sah aus wie ein OTA-Update)
+            // Beim allerersten Verbinden gibt es die Datei noch nicht: aus der (evtl. leeren)
+            // Lokliste anlegen, statt "Datei nicht gefunden" zu melden.
+            if (!File.Exists("lokomotive.cs2"))
+            {
+                new Cs2LokFileExporter { SessionId = CANFrames.newSubscriptionCounter, VersionMinor = 3 }
+                    .Export("lokomotive.cs2", lokstorage?.Loks.Values.ToList() ?? new List<CANguruLok>());
+                Log("Lokliste lokomotive.cs2 angelegt (erster Start).");
+            }
             bool ok = await uploader.StartUploadAsync("lokomotive.cs2");
             if (ok)
                 Log("lokomotive.cs2 zur Bridge übertragen.");
