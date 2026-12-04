@@ -52,6 +52,7 @@ namespace CANguru.Networking
             stopped = false;
             bridgeFound = false;
             receiver = new UdpClient(ProtocolConstants.GUI_PORT);
+            IgnoreConnectionReset(receiver);
             receiver.BeginReceive(OnUdpData, null);
 
             searchStarted = DateTime.Now;
@@ -106,8 +107,14 @@ namespace CANguru.Networking
             {
                 return; // socket closed while shutting down
             }
-            catch (SocketException)
+            catch (SocketException ex)
             {
+                // A single network error must not end receiving for the whole session
+                // (it did before: after one error the GUI never heard the bridge again).
+                // Report it - it tells what goes wrong in the network - and listen on.
+                if (!stopped)
+                    Log?.Invoke($"Netzwerkfehler beim Empfang ({ex.SocketErrorCode}) – die GUI hört weiter zu.");
+                RearmReceive();
                 return;
             }
 
@@ -126,13 +133,41 @@ namespace CANguru.Networking
                     Log?.Invoke($"Fehlerhaftes Paket von der Bridge ignoriert ({ex.GetType().Name}): {BitConverter.ToString(data)}");
             }
 
+            RearmReceive();
+        }
+
+        private void RearmReceive()
+        {
+            if (stopped || receiver == null)
+                return;
             try
             {
                 receiver.BeginReceive(OnUdpData, null);
             }
-            catch
+            catch (ObjectDisposedException)
             {
-                // may fail while closing
+                // closing
+            }
+            catch (SocketException ex)
+            {
+                Log?.Invoke($"Empfang konnte nicht fortgesetzt werden ({ex.SocketErrorCode}).");
+            }
+        }
+
+        // Windows reports an ICMP "port unreachable" for an earlier datagram as an error on the
+        // next receive (WSAECONNRESET). For UDP this is meaningless; switch it off.
+        internal static void IgnoreConnectionReset(UdpClient client)
+        {
+            if (!OperatingSystem.IsWindows())
+                return;
+            const int SIO_UDP_CONNRESET = -1744830452; // 0x9800000C
+            try
+            {
+                client.Client.IOControl(SIO_UDP_CONNRESET, new byte[] { 0, 0, 0, 0 }, null);
+            }
+            catch (SocketException)
+            {
+                // not supported: errors are handled in OnUdpData
             }
         }
 

@@ -24,6 +24,7 @@ public sealed class UdpClientSingleton
 
         _client = new UdpClient();
         _client.Client.ReceiveTimeout = 500;
+        CANguru.Networking.BridgeSession.IgnoreConnectionReset(_client);
 
         _remote = new IPEndPoint(
             ProtocolConfig.BridgeIP,
