@@ -1092,6 +1092,7 @@ namespace CANguru.Views
         private void aliveTimer_Tick(object sender, EventArgs e)
         {
             mfxParser.CheckMs2Presence();
+            CheckGleisbox();
 
             // status from the time of the last alive: under 2 s healthy, under 5 s weak
             bool changed = false;
@@ -1649,6 +1650,41 @@ namespace CANguru.Views
             SendCANFrame2Bridge(CANFrames.magicStart1);
             SendCANFrame2Bridge(CANFrames.CAN_PING);
             // Spannung wird von WDP eingeschaltet
+            gleisboxSearchStart = gleisboxLastWake = DateTime.Now;
+            gleisboxHintShown = false;
+        }
+
+        // Until the track box has answered: wake it again every few seconds (start signal +
+        // ping), so a track box switched on after connecting starts as well; after 10 s tell
+        // the user. Called from aliveTimer.
+        private DateTime? gleisboxSearchStart;
+        private DateTime gleisboxLastWake;
+        private bool gleisboxHintShown;
+        private const int GleisboxWakeSeconds = 3, GleisboxHintSeconds = 10;
+
+        private void CheckGleisbox()
+        {
+            if (gleisboxSearchStart == null || BridgeIPIsNotSet())
+                return;
+            if (mfxParser.GleisboxFound)
+            {
+                gleisboxSearchStart = null; // found: stop waking it
+                return;
+            }
+            DateTime now = DateTime.Now;
+            if ((now - gleisboxLastWake).TotalSeconds >= GleisboxWakeSeconds)
+            {
+                gleisboxLastWake = now;
+                SendCANFrame2Bridge(CANFrames.magicStart0);
+                SendCANFrame2Bridge(CANFrames.magicStart1);
+                SendCANFrame2Bridge(CANFrames.CAN_PING);
+            }
+            if (!gleisboxHintShown && (now - gleisboxSearchStart.Value).TotalSeconds >= GleisboxHintSeconds)
+            {
+                gleisboxHintShown = true;
+                Log("Die Gleisbox antwortet nicht. Hat sie Strom, und ist das CAN-Kabel zur Bridge gesteckt? " +
+                    "Decoder lassen sich trotzdem einrichten; die GUI versucht es weiter.");
+            }
         }
 
         // PING-Timer

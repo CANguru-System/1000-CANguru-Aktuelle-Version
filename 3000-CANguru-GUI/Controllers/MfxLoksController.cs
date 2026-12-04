@@ -67,6 +67,8 @@ namespace CANguru.Controllers
         private readonly CANFrames canFrames;
 
         private bool gleisboxFound;
+        // the track box has answered a ping at least once in this session
+        public bool GleisboxFound => gleisboxFound;
         private bool trackPrepared;
 
         // running registration (GUI or listening to the MS2)
