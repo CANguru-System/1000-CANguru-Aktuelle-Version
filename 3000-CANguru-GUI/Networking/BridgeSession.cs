@@ -46,6 +46,8 @@ namespace CANguru.Networking
         private int nextHintSeconds;
 
         public bool IsBridgeFound => bridgeFound;
+        // time of the last packet from the bridge (it sends a summary every second)
+        public DateTime LastPacket { get; private set; } = DateTime.MinValue;
 
         public void Start()
         {
@@ -120,6 +122,7 @@ namespace CANguru.Networking
 
             if (stopped)
                 return;
+            LastPacket = DateTime.Now;
 
             // A broken packet must not end the GUI: an exception on this thread
             // would terminate the process

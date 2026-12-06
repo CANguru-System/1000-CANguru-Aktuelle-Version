@@ -1061,30 +1061,29 @@ namespace CANguru.Views
             ProcessPendingCanFrames();
         }
 
-        // Alive-Statusanzeige
+        // Bridge status from the connection to the bridge itself: it sends a summary every
+        // second. (Before, the field showed the state of the alphabetically last decoder in
+        // the list - a single decoder with a weak radio link made it jump between ONLINE and
+        // OFFLINE although the bridge was fine. The decoders show their own state in the list.)
         private void UpdateUI()
         {
-            var decoderSnapshot = decoders.All();
-
-            foreach (var decoder in decoderSnapshot)
+            if (!session.IsBridgeFound || guiClosing)
+                return;
+            double age = (DateTime.Now - session.LastPacket).TotalSeconds;
+            if (age < 3)
             {
-                switch (decoder.Status)
-                {
-                    case DecoderStatus.Healthy:
-                        lblBRIDGEStatus.Text = "ONLINE";
-                        lblBRIDGEStatus.BackColor = Color.LimeGreen;
-                        break;
-
-                    case DecoderStatus.Weak:
-                        lblBRIDGEStatus.Text = "WEAK";
-                        lblBRIDGEStatus.BackColor = Color.Gold;
-                        break;
-
-                    case DecoderStatus.Lost:
-                        lblBRIDGEStatus.Text = "OFFLINE";
-                        lblBRIDGEStatus.BackColor = Color.Red;
-                        break;
-                }
+                lblBRIDGEStatus.Text = "ONLINE";
+                lblBRIDGEStatus.BackColor = Color.LimeGreen;
+            }
+            else if (age < 8)
+            {
+                lblBRIDGEStatus.Text = "WEAK";
+                lblBRIDGEStatus.BackColor = Color.Gold;
+            }
+            else
+            {
+                lblBRIDGEStatus.Text = "OFFLINE";
+                lblBRIDGEStatus.BackColor = Color.Red;
             }
         }
 
