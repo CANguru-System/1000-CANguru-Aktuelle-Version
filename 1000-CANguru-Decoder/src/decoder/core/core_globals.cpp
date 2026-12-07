@@ -29,4 +29,7 @@ CANguruPreferences prefsLedSignal("ledsignal");
 #if DECODER_TYPE == DEVTYPE_LIGHT
 CANguruPreferences prefsLight("light");
 #endif
+#if DECODER_TYPE == DEVTYPE_BLOCK
+CANguruPreferences prefsBlock("block");
+#endif
 

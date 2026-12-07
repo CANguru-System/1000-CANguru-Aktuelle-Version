@@ -549,8 +549,9 @@ namespace CANguru.Views
             ProtocolConstants.DEVTYPE_SWITCH => 1,
             ProtocolConstants.DEVTYPE_SIGNAL => 2,
             ProtocolConstants.DEVTYPE_RM => 3,
-            ProtocolConstants.DEVTYPE_LEDSIGNAL => 4,
-            ProtocolConstants.DEVTYPE_LIGHT => 5,
+            ProtocolConstants.DEVTYPE_BLOCK => 4,
+            ProtocolConstants.DEVTYPE_LEDSIGNAL => 5,
+            ProtocolConstants.DEVTYPE_LIGHT => 6,
             _ => 100 + devType
         };
 
@@ -625,8 +626,9 @@ namespace CANguru.Views
                             continue;
                         c = new TypeCounter
                         {
-                            Label = new Label { Text = DecoderTypeNames.Plural(type) + ":", AutoSize = true, Margin = new Padding(0, 0, 0, 4) },
-                            Box = new System.Windows.Forms.TextBox { Size = new Size(100, 23), ReadOnly = true, Margin = new Padding(0, 0, 0, 4), BackColor = SystemColors.Window }
+                            // 40 pixels per type: seven types (with the block detector) fit into the 286-pixel panel
+                            Label = new Label { Text = DecoderTypeNames.Plural(type) + ":", AutoSize = true, Margin = new Padding(0, 0, 0, 0) },
+                            Box = new System.Windows.Forms.TextBox { Size = new Size(100, 23), ReadOnly = true, Margin = new Padding(0, 0, 0, 2), BackColor = SystemColors.Window }
                         };
                         counters[type] = c;
                         added = true;
@@ -829,6 +831,7 @@ namespace CANguru.Views
             [ProtocolConstants.DEVTYPE_POWER] = "power",
             [ProtocolConstants.DEVTYPE_RM] = "feedback",
             [ProtocolConstants.DEVTYPE_LIGHT] = "light",
+            [ProtocolConstants.DEVTYPE_BLOCK] = "block",
         };
 
         private static string? FirmwareMarker(byte[] firmware)
@@ -1172,6 +1175,7 @@ namespace CANguru.Views
                 DecoderType.Feedback => new FeedbackDecoder(),
                 DecoderType.LedSignal => new LedSignalDecoder(),
                 DecoderType.Light => new LightDecoder(),
+                DecoderType.Block => new BlockDecoder(),
                 _ => new CANguruDecoder()
             };
 

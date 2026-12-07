@@ -45,6 +45,10 @@ dict(name="FW_POWER_MINOR",    value="3", arch="core"),
 #   2.3 Statusdaten Konfiguration für WDP 2025 (0 Konfigurationskanäle, Index > 0 korrekt beantwortet)
 dict(name="FW_FEEDBACK_MAJOR", value="2", arch="core"),
 dict(name="FW_FEEDBACK_MINOR", value="3", arch="core"),
+# Blockmelder (ESP32-C3, Brems- und Zielkontakt, Versorgung aus dem Gleis):
+#   1.0 erste Fassung: 2 Kontakte an GPIO 4/3, Nachlaufzeit, Meldung nach der Anmeldung wiederholen
+dict(name="FW_BLOCK_MAJOR",    value="1", arch="core"),
+dict(name="FW_BLOCK_MINOR",    value="0", arch="core"),
 # Bridge: 5.1 Befehle vom CAN-Bus an die Decoder   5.2 STOPP/GO aus der GUI an WDP
 #   5.3 Stellbefehle von Decodern auf den CAN-Bus
 #   6.0 OTA-WLAN mit WPA2-Passwort (Decoder mit älterer Firmware finden das WLAN nicht mehr)
@@ -57,7 +61,8 @@ dict(name="FW_BRIDGE_MAJOR",   value="6", arch="core"),
 #   6.7 Display: IP-Adresse direkt unter der Versionszeile, dann eine Leerzeile, dann die Zähler
 #   6.8 Display auf Deutsch: Zähler mit den Namen der GUI, Startmeldungen (»Netzwerk verbunden« ...)
 #   6.9 Display-Zeile »Mobile Station«; Bridge pingt alle 5 s, Gleisbox/MS2 nach 15 s ohne Antwort weg
-dict(name="FW_BRIDGE_MINOR",   value="9", arch="core"),
+#   6.10 Display zählt Blockmelder (neue Zeile, 9 Zeilen)
+dict(name="FW_BRIDGE_MINOR",   value="10", arch="core"),
 
 
 # ============================================================
@@ -171,7 +176,9 @@ dict(name="DEVTYPE_CAR_RM",       value="0x5A", arch="core"),
 dict(name="DEVTYPE_CAR_SERVO",    value="0x5B", arch="core"),
 dict(name="DEVTYPE_TRAFFICLIGHT", value="0x5C", arch="core"),
 dict(name="DEVTYPE_BRIDGE",       value="0x5D", arch="core"),
-dict(name="DEVTYPE_FREE",         value="0x5E", arch="core"),
+# Blockmelder: Brems- und Zielkontakt eines Blocks, ESP32-C3 mit eigener Melderplatine
+# (vorher DEVTYPE_FREE, ungenutzt)
+dict(name="DEVTYPE_BLOCK",        value="0x5E", arch="core"),
 dict(name="DEVTYPE_LastCANguru",  value="0x5F", arch="core"),
 
 

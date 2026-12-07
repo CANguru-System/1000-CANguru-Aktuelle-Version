@@ -108,6 +108,7 @@ $stand = @(
     "  Stromdecoder            $(Version 'POWER')   decoder-power",
     "  Rückmelder              $(Version 'FEEDBACK')   decoder-feedback",
     "  Hausbeleuchtung         $(Version 'LIGHT')   decoder-light",
+    "  Blockmelder             $(Version 'BLOCK')   decoder-block",
     "  Bridge                  $(Version 'BRIDGE')   bridge"
 )
 Set-Content (Join-Path $Ziel 'VERSIONEN.txt') $stand -Encoding UTF8

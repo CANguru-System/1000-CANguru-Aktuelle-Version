@@ -4,8 +4,10 @@ using System.Windows.Forms;
 
 namespace CANguru.GUI.Forms.DecoderViews
 {
-    // Feedback decoder: 16 occupancy dots, each with its feedback address below.
-    // Uses: value "Belegt" (bit mask), parameters "Kontakt k: Meldeadresse".
+    // Feedback decoder (16 contacts) and block detector (brake and target contact):
+    // one occupancy dot per contact, each with its feedback address below.
+    // Uses: value "Belegt" (bit mask); parameters "Kontakt k: Meldeadresse" or, if the bits
+    // have names, "<bit name>: Meldeadresse" (e.g. "Bremskontakt: Meldeadresse").
     public sealed class FeedbackView : DecoderView
     {
         private readonly Cg2Description occupied;
@@ -28,7 +30,8 @@ namespace CANguru.GUI.Forms.DecoderViews
             addressTexts = new string[n];
             for (int k = 0; k < n; k++)
             {
-                addresses[k] = Param($"Kontakt {k + 1}: Meldeadresse");
+                addresses[k] = Param($"Kontakt {k + 1}: Meldeadresse")
+                               ?? (k < occupied.Choices.Length ? Param($"{occupied.Choices[k]}: Meldeadresse") : null);
                 addressTexts[k] = addresses[k] != null ? "…" : "";
             }
             dots.SubLabels = addressTexts;

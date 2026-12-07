@@ -133,6 +133,7 @@ namespace FirmwareFlasher
             ["feedback"] = "für den Rückmelder",
             ["power"] = "für den Stromdecoder im Booster",
             ["light"] = "für die Hausbeleuchtung",
+            ["block"] = "für den Blockmelder",
             ["bridge"] = "für die Bridge",
         };
 

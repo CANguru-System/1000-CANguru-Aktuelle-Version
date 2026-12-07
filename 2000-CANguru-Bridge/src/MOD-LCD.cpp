@@ -2412,14 +2412,14 @@ void clearDisplay()
 // They stand on a black panel on the left; the kangaroo column on the right stays.
 // Each line is cleared over the whole panel width, so a longer old text (e.g.
 // "Gleisbox: not found" before "OK") can not leave a remainder.
-void drawAliveCounts(int power, int sw, int signal, int feedback, int ledsignal, int light)
+void drawAliveCounts(int power, int sw, int signal, int feedback, int ledsignal, int light, int block)
 {
   // IP address right below the two title lines (16 px each from y = 1), then one free
   // line, then the counters
   const int16_t ipTop = 33;
   const int16_t top = ipTop + 16 + 16;
   const int16_t lineH = 18;   // text size 2 (16 pixels high)
-  const int16_t lines = 8;
+  const int16_t lines = 9; // 65 + 9 * 18 = 227 of 240 pixels
   // 20 characters of 12 pixels from x_pos (5): up to 245. Clearing only to 240 left a remainder
   // of the last letter ("nein" -> "ja"); the kangaroo column on the right stays.
   const int16_t panelW = x_pos + 20 * 12 + 1;
@@ -2450,8 +2450,9 @@ void drawAliveCounts(int power, int sw, int signal, int feedback, int ledsignal,
   line(3, "R\x81" "ckmelder:      ", String(feedback));
   line(4, "LED-Signale:     ", String(ledsignal));
   line(5, "Hausbeleuchtung: ", String(light));
-  line(6, "Gleisbox:        ", GB_found ? String("OK") : String("fehlt"));
-  line(7, "Mobile Station: ", MS2_found ? String("ja") : String("nein"));
+  line(6, "Blockmelder:     ", String(block));
+  line(7, "Gleisbox:        ", GB_found ? String("OK") : String("fehlt"));
+  line(8, "Mobile Station: ", MS2_found ? String("ja") : String("nein"));
   display9341.fillRect(0, ipTop, panelW, 16, COLOR_BG);
   display9341.setCursor(x_pos, ipTop);
   display9341.print("IP: ");

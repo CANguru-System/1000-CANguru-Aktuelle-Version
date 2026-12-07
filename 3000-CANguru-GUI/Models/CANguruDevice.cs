@@ -17,7 +17,8 @@ namespace CANguru.Models
         Power = ProtocolConstants.DEVTYPE_POWER,
         Feedback = ProtocolConstants.DEVTYPE_RM,
         LedSignal = ProtocolConstants.DEVTYPE_LEDSIGNAL,
-        Light = ProtocolConstants.DEVTYPE_LIGHT
+        Light = ProtocolConstants.DEVTYPE_LIGHT,
+        Block = ProtocolConstants.DEVTYPE_BLOCK
     }
 
     // Names of the decoder types for lists, counters and the OTA choice. A type the GUI
@@ -32,6 +33,7 @@ namespace CANguru.Models
             ProtocolConstants.DEVTYPE_RM => "Rückmelder",
             ProtocolConstants.DEVTYPE_LEDSIGNAL => "LED-Signal",
             ProtocolConstants.DEVTYPE_LIGHT => "Hausbeleuchtung",
+            ProtocolConstants.DEVTYPE_BLOCK => "Blockmelder",
             _ => $"Decoder 0x{devType:X2}"
         };
 
@@ -43,6 +45,7 @@ namespace CANguru.Models
             ProtocolConstants.DEVTYPE_RM => "Rückmelder",
             ProtocolConstants.DEVTYPE_LEDSIGNAL => "LED-Signale",
             ProtocolConstants.DEVTYPE_LIGHT => "Hausbeleuchtung",
+            ProtocolConstants.DEVTYPE_BLOCK => "Blockmelder",
             _ => $"Typ 0x{devType:X2}"
         };
     }
@@ -110,6 +113,7 @@ namespace CANguru.Models
             DecoderType.Power => (ProtocolConstants.FW_POWER_MAJOR, ProtocolConstants.FW_POWER_MINOR),
             DecoderType.Feedback => (ProtocolConstants.FW_FEEDBACK_MAJOR, ProtocolConstants.FW_FEEDBACK_MINOR),
             DecoderType.Light => (ProtocolConstants.FW_LIGHT_MAJOR, ProtocolConstants.FW_LIGHT_MINOR),
+            DecoderType.Block => (ProtocolConstants.FW_BLOCK_MAJOR, ProtocolConstants.FW_BLOCK_MINOR),
             _ => null
         };
 
@@ -268,6 +272,27 @@ namespace CANguru.Models
             " | K9–K16: " + string.Join(" ", Channels.Skip(8).Take(8).Select(v => v.ToString("D2")));
 
         public override string AddressText => Compact(Channels.Select(c => (int)c));
+    }
+
+    // Blockmelder: Parameter 0 = Meldeadresse Bremskontakt, 1 = Meldeadresse Zielkontakt
+    public class BlockDecoder : CANguruDecoder
+    {
+        public byte BrakeAddress { get; set; }
+        public byte TargetAddress { get; set; }
+
+        public override void UpdateFromDecoder()
+        {
+            var brake = DecoderProtocol.ReadParam(AssignedId, 0);
+            var target = DecoderProtocol.ReadParam(AssignedId, 1);
+            if (brake == null || target == null)
+                return; // Decoder noch nicht bereit
+            BrakeAddress = (byte)brake.Value;
+            TargetAddress = (byte)target.Value;
+        }
+
+        protected override string Details => $"Bremskontakt {BrakeAddress}, Zielkontakt {TargetAddress}";
+
+        public override string AddressText => BrakeAddress > 0 ? $"{BrakeAddress}, {TargetAddress}" : "";
     }
 
     public class LokFunktion

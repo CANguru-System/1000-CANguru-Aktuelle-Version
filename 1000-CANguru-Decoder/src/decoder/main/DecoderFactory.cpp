@@ -12,6 +12,8 @@
 #include "../features/feedback/FeedbackDecoder.h"
 #elif DECODER_TYPE == DEVTYPE_LIGHT
 #include "../features/light/LightAccessory.h"
+#elif DECODER_TYPE == DEVTYPE_BLOCK
+#include "../features/feedback/BlockDecoder.h"
 #endif
 
 DecoderBase* createDecoder() {
@@ -28,6 +30,9 @@ DecoderBase* createDecoder() {
 #elif DECODER_TYPE == DEVTYPE_LIGHT
     // Gebäudebeleuchtung: WS2812-Streifen, ein- und ausschaltbar wie ein Zubehörteil
     return new LightAccessory();
+#elif DECODER_TYPE == DEVTYPE_BLOCK
+    // Blockmelder: Brems- und Zielkontakt eines Blocks (ESP32-C3, Versorgung aus dem Gleis)
+    return new BlockDecoder();
 #else
     return nullptr;
 #endif

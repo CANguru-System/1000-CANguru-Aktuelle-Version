@@ -24,6 +24,8 @@
 #define CG_FW_TYPE_NAME "feedback"
 #elif DECODER_TYPE == DEVTYPE_LIGHT
 #define CG_FW_TYPE_NAME "light"
+#elif DECODER_TYPE == DEVTYPE_BLOCK
+#define CG_FW_TYPE_NAME "block"
 #else
 #define CG_FW_TYPE_NAME "unknown"
 #endif

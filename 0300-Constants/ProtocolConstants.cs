@@ -12,8 +12,10 @@ public static class ProtocolConstants
     public const int FW_POWER_MINOR = 3;
     public const int FW_FEEDBACK_MAJOR = 2;
     public const int FW_FEEDBACK_MINOR = 3;
+    public const int FW_BLOCK_MAJOR = 1;
+    public const int FW_BLOCK_MINOR = 0;
     public const int FW_BRIDGE_MAJOR = 6;
-    public const int FW_BRIDGE_MINOR = 9;
+    public const int FW_BRIDGE_MINOR = 10;
     public const int step_delay_min = 100;
     public const int step_delay_std = 300;
     public const int step_delay_max = 1000;
@@ -96,7 +98,7 @@ public static class ProtocolConstants
     public const int DEVTYPE_CAR_SERVO = 0x5B;
     public const int DEVTYPE_TRAFFICLIGHT = 0x5C;
     public const int DEVTYPE_BRIDGE = 0x5D;
-    public const int DEVTYPE_FREE = 0x5E;
+    public const int DEVTYPE_BLOCK = 0x5E;
     public const int DEVTYPE_LastCANguru = 0x5F;
     public const int CG2_MAGIC = 0xC2;
     public const int CG2_PROTO_MINOR = 1;

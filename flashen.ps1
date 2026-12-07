@@ -30,7 +30,7 @@
 #>
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet('switch', 'signal', 'ledsignal', 'power', 'feedback', 'light', 'bridge')]
+    [ValidateSet('switch', 'signal', 'ledsignal', 'power', 'feedback', 'light', 'block', 'bridge')]
     [string]$Typ,
     [string]$Port,
     [switch]$Loeschen,

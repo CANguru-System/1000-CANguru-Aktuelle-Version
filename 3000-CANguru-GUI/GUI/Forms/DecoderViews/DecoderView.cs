@@ -158,7 +158,7 @@ namespace CANguru.GUI.Forms.DecoderViews
         {
             DecoderType.Switch or DecoderType.Signal => StepperView.TryCreate(host),
             DecoderType.LedSignal => LedSignalView.TryCreate(host),
-            DecoderType.Feedback => FeedbackView.TryCreate(host),
+            DecoderType.Feedback or DecoderType.Block => FeedbackView.TryCreate(host),
             DecoderType.Power => PowerView.TryCreate(host),
             _ => null
         };

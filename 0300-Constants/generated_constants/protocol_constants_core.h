@@ -15,8 +15,10 @@
 #define FW_POWER_MINOR 3
 #define FW_FEEDBACK_MAJOR 2
 #define FW_FEEDBACK_MINOR 3
+#define FW_BLOCK_MAJOR 1
+#define FW_BLOCK_MINOR 0
 #define FW_BRIDGE_MAJOR 6
-#define FW_BRIDGE_MINOR 9
+#define FW_BRIDGE_MINOR 10
 #define step_delay_min 100
 #define step_delay_std 300
 #define step_delay_max 1000
@@ -99,7 +101,7 @@
 #define DEVTYPE_CAR_SERVO 0x5B
 #define DEVTYPE_TRAFFICLIGHT 0x5C
 #define DEVTYPE_BRIDGE 0x5D
-#define DEVTYPE_FREE 0x5E
+#define DEVTYPE_BLOCK 0x5E
 #define DEVTYPE_LastCANguru 0x5F
 #define CG2_MAGIC 0xC2
 #define CG2_PROTO_MINOR 1

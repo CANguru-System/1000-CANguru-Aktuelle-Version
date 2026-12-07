@@ -49,7 +49,7 @@ void sendAliveSummary()
     uint8_t types[16];
     uint8_t counts[16];
     uint8_t n = 0;
-    int power = 0, sw = 0, signal = 0, feedback = 0, ledsignal = 0, light = 0;
+    int power = 0, sw = 0, signal = 0, feedback = 0, ledsignal = 0, light = 0, block = 0;
 
     for (const DecoderInfo &d : decoders)
     {
@@ -77,17 +77,19 @@ void sendAliveSummary()
         case DEVTYPE_RM:     feedback++; break;
         case DEVTYPE_LEDSIGNAL: ledsignal++; break;
         case DEVTYPE_LIGHT:  light++;    break;
+        case DEVTYPE_BLOCK:  block++;    break;
         }
     }
 
     // Display: bei jeder Änderung einer Anzahl (oder der Gleisbox) neu beschriften.
     // Bisher nur bei steigender Gesamtzahl - ein ausgefallener Decoder blieb stehen.
-    static int lastPower = -1, lastSw = -1, lastSignal = -1, lastFeedback = -1, lastLed = -1, lastLight = -1;
+    static int lastPower = -1, lastSw = -1, lastSignal = -1, lastFeedback = -1, lastLed = -1, lastLight = -1, lastBlock = -1;
     static bool lastGb = false, lastMs2 = false;
     if (power != lastPower || sw != lastSw || signal != lastSignal || feedback != lastFeedback ||
-        ledsignal != lastLed || light != lastLight || GB_found != lastGb || MS2_found != lastMs2)
+        ledsignal != lastLed || light != lastLight || block != lastBlock || GB_found != lastGb || MS2_found != lastMs2)
     {
         lastMs2 = MS2_found;
+        lastBlock = block;
         lastPower = power;
         lastSw = sw;
         lastSignal = signal;
@@ -95,7 +97,7 @@ void sendAliveSummary()
         lastLed = ledsignal;
         lastLight = light;
         lastGb = GB_found;
-        drawAliveCounts(power, sw, signal, feedback, ledsignal, light);
+        drawAliveCounts(power, sw, signal, feedback, ledsignal, light, block);
     }
 
     uint8_t p[1 + 2 * sizeof(types)];
